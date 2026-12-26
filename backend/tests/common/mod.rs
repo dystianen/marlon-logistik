@@ -189,3 +189,124 @@ pub async fn make_order(
     assert_eq!(status, StatusCode::CREATED, "{o}");
     o
 }
+
+pub struct December {
+    pub truck_a: i64,
+    pub truck_b: i64,
+    pub do1: i64,
+    pub do2: i64,
+    pub do3: i64,
+    pub do4: i64,
+}
+
+async fn ok(app: &TestApp, cookie: &str, method: Method, path: &str, body: Value) -> Value {
+    let (s, v) = app.request(method, path, Some(body), Some(cookie)).await;
+    assert!(s.is_success(), "{path}: {s} {v}");
+    v
+}
+
+/// The reporting fixture from the plan (Task 8):
+/// - Truck A: DO1 (3 Dec, 5.000.000, dep 2.000.000, load 300.000, received, unload 250.000),
+///   DO2 (20 Dec, 4.000.000, dep 1.500.000, load 200.000, departed, no receipt),
+///   DO4 (28 Nov, 9.000.000), maintenance 10 Dec 750.000, unpaid tax due 25 Dec
+/// - Truck B: DO3 (5 Dec, cancelled, dep 500.000), tax paid 12 Dec 1.200.000,
+///   expense "Lainnya" 15 Dec 100.000
+/// - Expense "Gaji" 31 Dec 3.000.000 (no truck)
+pub async fn seed_december(app: &TestApp, cookie: &str) -> December {
+    let truck_a = make_vehicle(app, cookie, "B 1111 AA").await;
+    let truck_b = make_vehicle(app, cookie, "B 2222 BB").await;
+    let do1 = make_order(
+        app,
+        cookie,
+        truck_a,
+        "2026-12-03",
+        5_000_000,
+        2_000_000,
+        300_000,
+    )
+    .await;
+    ok(
+        app,
+        cookie,
+        Method::PUT,
+        &format!("/api/orders/{}/receipt", do1["id"]),
+        serde_json::json!({"date": "2026-12-05", "receiverName": "Budi", "unloadingFee": 250_000}),
+    )
+    .await;
+    let do2 = make_order(
+        app,
+        cookie,
+        truck_a,
+        "2026-12-20",
+        4_000_000,
+        1_500_000,
+        200_000,
+    )
+    .await;
+    ok(
+        app,
+        cookie,
+        Method::POST,
+        &format!("/api/orders/{}/depart", do2["id"]),
+        serde_json::json!({}),
+    )
+    .await;
+    let do3 = make_order(app, cookie, truck_b, "2026-12-05", 1_000_000, 500_000, 0).await;
+    ok(
+        app,
+        cookie,
+        Method::POST,
+        &format!("/api/orders/{}/cancel", do3["id"]),
+        serde_json::json!({"reason": "Customer batal"}),
+    )
+    .await;
+    let do4 = make_order(app, cookie, truck_a, "2026-11-28", 9_000_000, 0, 0).await;
+    ok(
+        app,
+        cookie,
+        Method::POST,
+        &format!("/api/vehicles/{truck_a}/maintenances"),
+        serde_json::json!({"date": "2026-12-10", "description": "Ganti oli", "cost": 750_000}),
+    )
+    .await;
+    ok(
+        app,
+        cookie,
+        Method::POST,
+        &format!("/api/vehicles/{truck_a}/taxes"),
+        serde_json::json!({"kind": "stnk_tahunan", "dueDate": "2026-12-25"}),
+    )
+    .await;
+    ok(app, cookie, Method::POST, &format!("/api/vehicles/{truck_b}/taxes"),
+        serde_json::json!({"kind": "kir", "dueDate": "2026-12-12", "paidDate": "2026-12-12", "cost": 1_200_000})).await;
+    let (_, cats) = app
+        .request(Method::GET, "/api/expense-categories", None, Some(cookie))
+        .await;
+    let cat = |name: &str| {
+        cats.as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap()["id"]
+            .clone()
+    };
+    ok(
+        app,
+        cookie,
+        Method::POST,
+        "/api/expenses",
+        serde_json::json!({"date": "2026-12-31", "categoryId": cat("Gaji"), "amount": 3_000_000}),
+    )
+    .await;
+    ok(app, cookie, Method::POST, "/api/expenses",
+        serde_json::json!({"date": "2026-12-15", "categoryId": cat("Lainnya"), "amount": 100_000, "vehicleId": truck_b})).await;
+    let id = |v: &Value| v["id"].as_i64().unwrap();
+    December {
+        truck_a,
+        truck_b,
+        do1: id(&do1),
+        do2: id(&do2),
+        do3: id(&do3),
+        do4: id(&do4),
+    }
+}

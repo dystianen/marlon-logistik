@@ -14,6 +14,7 @@ pub mod extract;
 pub mod orders;
 pub mod payments;
 pub mod receipts;
+pub mod reports;
 pub mod users;
 pub mod vehicles;
 
@@ -88,6 +89,11 @@ pub fn router(state: &AppState) -> Router<AppState> {
             "/expenses/{id}",
             patch(expenses::update).delete(expenses::delete),
         )
+        .route("/reports/profit-loss", get(reports::profit_loss))
+        .route("/reports/vehicles", get(reports::vehicles))
+        .route("/reports/orders", get(reports::orders))
+        .route("/reports/receivables", get(reports::receivables))
+        .route("/reports/spending", get(reports::spending))
         .route("/receivables", get(payments::receivables))
         .route(
             "/photos/{id}",

@@ -6,6 +6,7 @@ pub mod orders;
 pub mod payments;
 pub mod photos;
 pub mod receipts;
+pub mod reports;
 pub mod sessions;
 pub mod taxes;
 pub mod users;
