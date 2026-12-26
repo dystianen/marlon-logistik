@@ -27,6 +27,9 @@ const MONTHS = [
   'November',
   'Desember',
 ]
+const maxAbs = computed(() =>
+  Math.max(1, ...(data.value?.months ?? []).map((m) => Math.abs(m.netProfit))),
+)
 const cols = ['revenue', 'doCosts', 'maintenance', 'taxes', 'expenses', 'netProfit'] as const
 </script>
 
@@ -55,7 +58,36 @@ const cols = ['revenue', 'doCosts', 'maintenance', 'taxes', 'expenses', 'netProf
       <div class="h-64"><Bar :data="chart" :options="barOptions" /></div>
     </section>
 
-    <section class="card overflow-x-auto">
+    <section class="card overflow-hidden md:hidden print:hidden">
+      <ul class="divide-y divide-line/70">
+        <li v-for="(m, i) in data.months" :key="m.month" class="px-4 py-3">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="font-semibold">{{ MONTHS[i] }}</span>
+            <span
+              class="tabular font-bold"
+              :class="m.netProfit < 0 ? 'text-danger' : m.netProfit === 0 && 'text-muted'"
+            >
+              {{ formatRupiah(m.netProfit) }}
+            </span>
+          </div>
+          <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg">
+            <div
+              class="h-full rounded-full"
+              :class="m.netProfit < 0 ? 'bg-danger' : 'bg-primary-700'"
+              :style="{ width: `${(Math.abs(m.netProfit) / maxAbs) * 100}%` }"
+            />
+          </div>
+          <p class="mt-1 text-xs text-muted">
+            {{ m.orderCount }} DO · pendapatan {{ formatRupiah(m.revenue) }}
+          </p>
+        </li>
+      </ul>
+      <div class="flex justify-between border-t border-line px-4 py-3 font-bold">
+        <span>Total</span><span class="tabular">{{ formatRupiah(data.totals.netProfit) }}</span>
+      </div>
+    </section>
+
+    <section class="card hidden overflow-x-auto md:block print:block">
       <table class="w-full min-w-[46rem] text-sm">
         <thead>
           <tr class="border-b border-line text-left text-xs text-muted">
@@ -95,7 +127,29 @@ const cols = ['revenue', 'doCosts', 'maintenance', 'taxes', 'expenses', 'netProf
       </table>
     </section>
 
-    <section class="card overflow-x-auto">
+    <section class="card overflow-hidden md:hidden print:hidden">
+      <h2 class="px-4 pt-4 text-sm font-bold">Per truk {{ data.year }}</h2>
+      <ul class="divide-y divide-line/70">
+        <li
+          v-for="r in data.perVehicle"
+          :key="r.vehicleId"
+          class="flex items-center gap-3 px-4 py-3"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-semibold">{{ r.plate }}</p>
+            <p class="text-xs text-muted">{{ r.orderCount }} DO · {{ formatRupiah(r.revenue) }}</p>
+          </div>
+          <span class="tabular font-bold" :class="r.profit < 0 && 'text-danger'">
+            {{ formatRupiah(r.profit) }}
+          </span>
+        </li>
+        <li v-if="!data.perVehicle.length" class="px-4 py-6 text-center text-sm text-muted">
+          Belum ada aktivitas truk.
+        </li>
+      </ul>
+    </section>
+
+    <section class="card hidden overflow-x-auto md:block print:block">
       <h2 class="px-4 pt-4 text-sm font-bold">Per truk {{ data.year }}</h2>
       <table class="w-full min-w-[36rem] text-sm">
         <thead>
