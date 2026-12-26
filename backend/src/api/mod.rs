@@ -9,6 +9,7 @@ use crate::state::AppState;
 
 pub mod auth;
 pub mod customers;
+pub mod expenses;
 pub mod extract;
 pub mod orders;
 pub mod payments;
@@ -73,6 +74,19 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route(
             "/payments/{id}",
             patch(payments::update).delete(payments::delete),
+        )
+        .route(
+            "/expense-categories",
+            get(expenses::categories).post(expenses::create_category),
+        )
+        .route(
+            "/expense-categories/{id}",
+            patch(expenses::rename_category).delete(expenses::delete_category),
+        )
+        .route("/expenses", get(expenses::list).post(expenses::create))
+        .route(
+            "/expenses/{id}",
+            patch(expenses::update).delete(expenses::delete),
         )
         .route("/receivables", get(payments::receivables))
         .route(

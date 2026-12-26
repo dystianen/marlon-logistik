@@ -1,5 +1,6 @@
 pub mod audit;
 pub mod customers;
+pub mod expenses;
 pub mod maintenances;
 pub mod orders;
 pub mod payments;
