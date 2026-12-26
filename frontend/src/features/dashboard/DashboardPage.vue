@@ -171,13 +171,19 @@ const actions = [
           v-for="a in actions"
           :key="a.label"
           type="button"
-          class="card flex flex-col items-center gap-2 px-1 py-3.5 text-xs font-semibold transition active:scale-95"
+          class="card press flex min-w-0 flex-col items-center gap-2 px-0.5 py-3"
           @click="a.run"
         >
-          <span class="grid size-11 place-items-center rounded-2xl bg-primary-50 text-primary-800">
+          <span
+            class="grid size-10 place-items-center rounded-2xl bg-primary-50 text-primary-800 sm:size-11"
+          >
             <component :is="a.icon" class="size-5" />
           </span>
-          {{ a.label }}
+          <span
+            class="w-full text-center text-[clamp(10px,2.6vw,12px)] leading-tight font-semibold whitespace-nowrap"
+          >
+            {{ a.label }}
+          </span>
         </button>
       </div>
     </section>
