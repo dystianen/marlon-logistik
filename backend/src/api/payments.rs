@@ -8,7 +8,7 @@ use super::extract::{ApiJson, CurrentUser};
 use crate::{
     domain::{
         audit::{record, snapshot},
-        orders,
+        notify_text, orders,
         payments::{self, Payment, PaymentInput, Receivables},
     },
     error::AppResult,
@@ -32,7 +32,7 @@ pub async fn create(
     ApiJson(input): ApiJson<PaymentInput>,
 ) -> AppResult<(StatusCode, Json<Payment>)> {
     let mut tx = state.pool.begin().await?;
-    orders::get(&mut tx, do_id).await?;
+    let order = orders::get(&mut tx, do_id).await?;
     let p = payments::create(&mut tx, me.id, do_id, input).await?;
     record(
         &mut tx,
@@ -44,7 +44,10 @@ pub async fn create(
         Some(snapshot(&p)?),
     )
     .await?;
+    let n = notify_text::payment_created(&me, &order, p.amount);
+    let notes = super::notify_others(&mut tx, &me, n).await?;
     tx.commit().await?;
+    super::after_commit(&state, notes);
     Ok((StatusCode::CREATED, Json(p)))
 }
 

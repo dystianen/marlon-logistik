@@ -10,7 +10,7 @@ use super::extract::{ApiJson, CurrentUser};
 use crate::{
     domain::{
         audit::{record, snapshot},
-        orders,
+        notify_text, orders,
         photos::{self, Photo},
         receipts::{self, ReceiptInput, ReceiptView},
     },
@@ -42,6 +42,7 @@ pub async fn put(
     let before = receipts::find(&mut tx, do_id).await?;
     let r = receipts::put(&mut tx, me.id, do_id, input).await?;
     let action = if before.is_some() { "update" } else { "create" };
+    let is_new = before.is_none();
     let before = before.map(|b| snapshot(&b)).transpose()?;
     record(
         &mut tx,
@@ -53,7 +54,19 @@ pub async fn put(
         Some(snapshot(&r)?),
     )
     .await?;
+    let order = orders::get(&mut tx, do_id).await?;
+    let mut notes = vec![];
+    if is_new {
+        let n = notify_text::receipt_created(&me, &order, &r.receiver_name);
+        notes.extend(super::notify_others(&mut tx, &me, n).await?);
+    }
+    let short = r.items.iter().filter(|i| i.shortage != "0.00").count();
+    if short > 0 {
+        let n = notify_text::shortage(&order, r.id, short);
+        notes.extend(super::notify_others(&mut tx, &me, n).await?);
+    }
     tx.commit().await?;
+    super::after_commit(&state, notes);
     Ok(Json(r))
 }
 

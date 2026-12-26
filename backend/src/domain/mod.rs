@@ -4,6 +4,7 @@ pub mod dashboard;
 pub mod expenses;
 pub mod maintenances;
 pub mod notifications;
+pub mod notify_text;
 pub mod orders;
 pub mod payments;
 pub mod photos;

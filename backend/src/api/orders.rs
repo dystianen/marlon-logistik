@@ -10,6 +10,7 @@ use super::extract::{ApiJson, ApiQuery, CurrentUser};
 use crate::{
     domain::{
         audit::{record, snapshot},
+        notify_text,
         orders::{self, Created, OrderFilter, OrderInput, OrderView},
         photos,
     },
@@ -75,7 +76,9 @@ pub async fn create(
         Some(snapshot(&o)?),
     )
     .await?;
+    let notes = super::notify_others(&mut tx, &me, notify_text::order_created(&me, &o)).await?;
     tx.commit().await?;
+    super::after_commit(&state, notes);
     Ok((StatusCode::CREATED, Json(o)))
 }
 

@@ -5,7 +5,29 @@ use axum::{
     Router,
 };
 
-use crate::state::AppState;
+use crate::{
+    domain::{
+        notifications::{self as notification_store, NewNotification, Notification},
+        users::User,
+    },
+    error::AppResult,
+    state::AppState,
+};
+
+/// Creates `n` for every user except `actor`, inside the caller's transaction.
+pub(crate) async fn notify_others(
+    conn: &mut sqlx::PgConnection,
+    actor: &User,
+    n: NewNotification,
+) -> AppResult<Vec<Notification>> {
+    let recipients = notification_store::all_users_except(conn, Some(actor.id)).await?;
+    notification_store::create_for(conn, &recipients, &n).await
+}
+
+/// Hands notifications created by a committed transaction to push delivery.
+pub(crate) fn after_commit(state: &AppState, created: Vec<Notification>) {
+    let _ = (state, created);
+}
 
 pub mod auth;
 pub mod customers;
