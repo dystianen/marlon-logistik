@@ -23,12 +23,16 @@ import TaxForm from '@/features/vehicles/TaxForm.vue'
 import { api } from '@/shared/api/client'
 import type { Dashboard, OrderView, Vehicle } from '@/shared/api/types'
 import { formatDate, greeting, monthLabel, monthParam } from '@/shared/lib/date'
+import { percentChange } from '@/shared/lib/charts'
 import { formatRupiah, formatRupiahShort } from '@/shared/lib/rupiah'
 import { statusLabel, statusTone, taxKindLabel } from '@/shared/lib/status'
 import Modal from '@/shared/ui/Modal.vue'
 import StatCard from '@/shared/ui/StatCard.vue'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
+import CostDonut from './CostDonut.vue'
 import PickDialog from './PickDialog.vue'
+import TrendChart from './TrendChart.vue'
+import VehicleProfitBars from './VehicleProfitBars.vue'
 
 const router = useRouter()
 const auth = useAuth()
@@ -37,6 +41,9 @@ const { data: d, isPending } = useQuery({
   queryFn: () => api<Dashboard>('GET', '/dashboard'),
 })
 const month = monthLabel(monthParam(new Date()))
+const delta = computed(() =>
+  d.value ? percentChange(d.value.monthProfit, d.value.prevMonthProfit) : null,
+)
 const firstName = computed(() => (auth.user?.name ?? '').split(' ')[0])
 
 // Quick actions
@@ -115,7 +122,14 @@ const actions = [
           <p class="tabular text-[34px] leading-none font-bold lg:text-[42px]">
             {{ isPending ? '…' : formatRupiah(d?.monthProfit ?? 0) }}
           </p>
-          <p class="mt-2 text-sm text-white/70">
+          <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-white/75">
+            <span
+              v-if="delta !== null"
+              class="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold text-white"
+            >
+              {{ delta >= 0 ? '▲' : '▼' }} {{ Math.abs(delta) }}%
+            </span>
+            <span v-if="delta !== null">dari bulan lalu ·</span>
             Pendapatan DO {{ formatRupiah(d?.monthRevenue ?? 0) }}
           </p>
         </div>
@@ -166,6 +180,27 @@ const actions = [
           {{ a.label }}
         </button>
       </div>
+    </section>
+
+    <section class="card p-4 lg:col-span-12 lg:p-5">
+      <div class="mb-3 flex items-baseline justify-between">
+        <h2 class="text-sm font-bold">Pendapatan & laba</h2>
+        <span class="text-xs text-muted">6 bulan terakhir</span>
+      </div>
+      <TrendChart v-if="d" :points="d.trend" />
+    </section>
+
+    <section class="card p-4 lg:col-span-6 lg:p-5">
+      <h2 class="mb-3 text-sm font-bold">Biaya {{ month }}</h2>
+      <CostDonut v-if="d" :breakdown="d.costBreakdown" />
+    </section>
+
+    <section class="card p-4 lg:col-span-6 lg:p-5">
+      <div class="mb-3 flex items-baseline justify-between">
+        <h2 class="text-sm font-bold">Laba per truk</h2>
+        <span class="text-xs text-muted">{{ month }}</span>
+      </div>
+      <VehicleProfitBars v-if="d" :rows="d.vehicleProfit" />
     </section>
 
     <section v-if="d?.taxesDue.length" class="card p-4 lg:col-span-5">

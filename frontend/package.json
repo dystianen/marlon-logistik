@@ -15,9 +15,11 @@
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.3.1",
     "@tanstack/vue-query": "^5.108.9",
+    "chart.js": "^4.6.4",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.1",
     "vue": "^3.5.48",
+    "vue-chartjs": "^5.3.7",
     "vue-router": "^5.7.6"
   },
   "devDependencies": {

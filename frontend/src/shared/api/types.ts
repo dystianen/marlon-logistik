@@ -255,4 +255,32 @@ export interface Dashboard {
   receivablesCount: number
   taxesDue: DueTax[]
   recentOrders: OrderView[]
+  prevMonthProfit: number
+  trend: { month: string; revenue: number; netProfit: number }[]
+  costBreakdown: {
+    departure: number
+    handling: number
+    maintenance: number
+    taxes: number
+    expenses: number
+  }
+  vehicleProfit: { vehicleId: number; plate: string; profit: number }[]
+}
+
+export interface MonthRow {
+  month: string
+  revenue: number
+  doCosts: number
+  maintenance: number
+  taxes: number
+  expenses: number
+  netProfit: number
+  orderCount: number
+}
+
+export interface Yearly {
+  year: number
+  months: MonthRow[]
+  totals: MonthRow
+  perVehicle: VehicleRow[]
 }

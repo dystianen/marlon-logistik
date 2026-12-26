@@ -18,6 +18,7 @@ import ProfitLossReport from './ProfitLossReport.vue'
 import ReceivablesReport from './ReceivablesReport.vue'
 import SpendingReport from './SpendingReport.vue'
 import VehiclesReport from './VehiclesReport.vue'
+import YearlyReport from './YearlyReport.vue'
 
 const TABS = [
   {
@@ -35,15 +36,21 @@ const TABS = [
     title: 'Laporan Pengeluaran',
     component: SpendingReport,
   },
+  { key: 'yearly', label: 'Tahunan', title: 'Laporan Tahunan', component: YearlyReport },
 ] as const
 
 const tab = ref<(typeof TABS)[number]['key']>('profit-loss')
 const period = ref<PeriodParams>({ month: monthParam(new Date()) })
 const current = computed(() => TABS.find((t) => t.key === tab.value) ?? TABS[0])
 const excelOpen = ref(false)
+const year = ref(new Date().getFullYear())
 
 const printPeriod = computed(() =>
-  tab.value === 'receivables' ? `per ${formatDate(todayIso())}` : periodLabel(period.value),
+  tab.value === 'receivables'
+    ? `per ${formatDate(todayIso())}`
+    : tab.value === 'yearly'
+      ? `Januari – Desember ${year.value}`
+      : periodLabel(period.value),
 )
 function printPage() {
   excelOpen.value = false
@@ -51,7 +58,10 @@ function printPage() {
 }
 function download(report: string) {
   excelOpen.value = false
-  window.location.href = exportUrl(report, period.value)
+  window.location.href =
+    report === 'yearly'
+      ? `/api/reports/export.xlsx?report=yearly&year=${year.value}`
+      : exportUrl(report, period.value)
 }
 </script>
 
@@ -106,9 +116,35 @@ function download(report: string) {
         {{ t.label }}
       </button>
     </div>
-    <PeriodPicker v-if="tab !== 'receivables'" v-model="period" />
+    <PeriodPicker v-if="tab !== 'receivables' && tab !== 'yearly'" v-model="period" />
+    <div
+      v-if="tab === 'yearly'"
+      class="inline-flex h-10 items-center self-start rounded-full bg-surface p-1 shadow-[var(--shadow-card)]"
+    >
+      <button
+        type="button"
+        class="grid size-8 place-items-center rounded-full text-muted hover:bg-bg"
+        aria-label="Tahun sebelumnya"
+        @click="year--"
+      >
+        ‹
+      </button>
+      <span class="tabular min-w-16 text-center text-sm font-semibold">{{ year }}</span>
+      <button
+        type="button"
+        class="grid size-8 place-items-center rounded-full text-muted hover:bg-bg"
+        aria-label="Tahun berikutnya"
+        @click="year++"
+      >
+        ›
+      </button>
+    </div>
   </div>
 
-  <PrintHeader :title="current.title" :period="printPeriod" />
-  <component :is="current.component" :period="period" />
+  <PrintHeader
+    :title="tab === 'yearly' ? `Laporan Tahunan ${year}` : current.title"
+    :period="printPeriod"
+  />
+  <YearlyReport v-if="tab === 'yearly'" :year="year" />
+  <component :is="current.component" v-else :period="period" />
 </template>
