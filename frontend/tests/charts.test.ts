@@ -41,3 +41,11 @@ describe('chart data', () => {
     ).toBeNull()
   })
 })
+
+describe('chart options', () => {
+  it('has no tooltip on the small donut (the legend lists every amount)', async () => {
+    const { doughnutOptions, barOptions } = await import('@/shared/lib/charts')
+    expect(doughnutOptions.plugins?.tooltip?.enabled).toBe(false)
+    expect(barOptions.plugins?.tooltip?.displayColors).toBe(false)
+  })
+})

@@ -12,7 +12,7 @@ const total = computed(() => Object.values(props.breakdown).reduce((s, v) => s +
 <template>
   <p v-if="!data" class="py-10 text-center text-sm text-muted">Belum ada biaya bulan ini.</p>
   <div v-else class="flex flex-col items-center gap-4 sm:flex-row">
-    <div class="relative size-32 shrink-0">
+    <div class="relative size-40 shrink-0 sm:size-32">
       <Doughnut :data="data" :options="doughnutOptions" />
       <div class="pointer-events-none absolute inset-0 grid place-items-center text-center">
         <div>

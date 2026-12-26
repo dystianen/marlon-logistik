@@ -93,6 +93,7 @@ export const barOptions: ChartOptions<'bar'> = {
     legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } },
     tooltip: {
       ...tooltipBase,
+      displayColors: false,
       callbacks: {
         label: (ctx: TooltipItem<'bar'>) =>
           `${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y ?? 0)}`,
@@ -113,13 +114,7 @@ export const doughnutOptions: ChartOptions<'doughnut'> = {
   responsive: true,
   maintainAspectRatio: false,
   cutout: '68%',
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      ...tooltipBase,
-      callbacks: {
-        label: (ctx: TooltipItem<'doughnut'>) => `${ctx.label}: ${formatRupiah(ctx.parsed)}`,
-      },
-    },
-  },
+  // The canvas is small and the legend beside it already lists every amount,
+  // so a tooltip would only be clipped and cover the total in the middle.
+  plugins: { legend: { display: false }, tooltip: { enabled: false } },
 }
