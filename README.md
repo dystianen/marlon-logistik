@@ -1,0 +1,80 @@
+# Armada
+
+Armada adalah aplikasi pembukuan untuk usaha angkutan truk. Isinya data truk, maintenance, pajak kendaraan, DO, penerimaan barang (dengan foto surat jalan), pembayaran customer, piutang, pengeluaran bulanan, dan laporan yang bisa dicetak ke PDF atau diunduh sebagai Excel.
+
+Spesifikasi lengkap ada di [PRD.md](PRD.md). Konteks untuk pengembang dan agen ada di [CLAUDE.md](CLAUDE.md).
+
+## Arsitektur
+
+- **Backend** (`backend/`): satu binary Rust (axum) dengan REST API `/api/*`. Database PostgreSQL 16 lewat sqlx, migrasi berjalan otomatis saat start. Foto surat jalan disimpan di folder `UPLOAD_DIR`.
+- **Frontend** (`frontend/`): SPA Vue 3 + Vite + TypeScript + Tailwind, bisa di-install sebagai PWA.
+- **Produksi**: Caddy menyajikan SPA (HTTPS otomatis) dan meneruskan `/api` serta `/healthz` ke backend. Semua berjalan sebagai container Podman (`db`, `backend`, `web`) lewat `compose.yaml`.
+
+## Setup dev
+
+Prasyarat: Podman, Rust (stable), Node 22+.
+
+```sh
+podman machine start          # hanya macOS
+./scripts/dev-db.sh           # Postgres 16 di localhost:5433 (tidak bentrok dengan cash-tracker)
+cp .env.example .env          # lalu sesuaikan
+```
+
+Jalankan backend dan frontend di dua terminal:
+
+```sh
+cd backend && set -a && . ../.env && set +a && cargo run
+cd frontend && npm install && npm run dev      # http://localhost:5173
+```
+
+Saat `DEV_LOGIN=true`, halaman login menampilkan form "Mode pengembangan" untuk masuk dengan email yang terdaftar, tanpa Google.
+
+### Tes
+
+```sh
+cd backend && DATABASE_URL=postgres://armada:armada@localhost:5433/armada cargo test
+cd frontend && npm test && npm run typecheck && npm run lint
+```
+
+## Pengguna dan login
+
+- Login memakai Google. Buat OAuth Client ID (tipe *Web application*) di Google Cloud Console, isi *Authorized JavaScript origins* dengan `https://<domain>`, lalu isi `GOOGLE_CLIENT_ID` di `.env`.
+- Hanya email yang terdaftar yang bisa masuk. Saat database masih kosong, email di `INITIAL_USER_EMAILS` (dipisah koma) didaftarkan otomatis. Setelah itu, tambah atau hapus pengguna dari menu **Pengaturan**.
+- Pemilik dan admin punya akses yang sama. Semua perubahan tercatat di **Riwayat perubahan**.
+
+## Deploy ke server baru
+
+Aplikasi ini memakai server sendiri, terpisah dari cash-tracker, karena Caddy-nya memegang port 80/443.
+
+1. Arahkan DNS domain (record A) ke IP server.
+2. Pasang Podman dan `podman-compose`, lalu clone repo ini.
+3. Buat `.env`:
+   ```sh
+   DOMAIN=armada.contoh.com
+   POSTGRES_PASSWORD=<acak, panjang>
+   GOOGLE_CLIENT_ID=<client id>.apps.googleusercontent.com
+   INITIAL_USER_EMAILS=pemilik@gmail.com,admin@gmail.com
+   ```
+4. Jalankan:
+   ```sh
+   podman compose up -d --build
+   curl https://armada.contoh.com/healthz     # → ok
+   ```
+5. Buka domain, lalu masuk dengan akun Google yang terdaftar.
+
+Untuk update, jalankan `git pull && podman compose up -d --build`. Migrasi database berjalan sendiri.
+
+## Backup dan restore
+
+```sh
+./scripts/backup.sh /srv/backups/armada     # database (.dump) + foto (.tar.gz), menyimpan 14 terbaru
+```
+
+Jadwalkan harian lewat cron, misalnya `0 2 * * * cd /srv/armada && ./scripts/backup.sh /srv/backups/armada`.
+
+Restore:
+
+```sh
+podman compose exec -T db pg_restore -U armada -d armada --clean --if-exists < armada-YYYYmmdd-HHMM.dump
+podman compose exec -T backend tar xzf - -C /data < armada-uploads-YYYYmmdd-HHMM.tar.gz
+```

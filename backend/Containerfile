@@ -1,0 +1,22 @@
+FROM docker.io/library/rust:1-bookworm AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends cmake clang \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+# Cache dependencies: build with a dummy main first.
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo 'fn main() {}' > src/main.rs && echo '' > src/lib.rs \
+    && cargo build --release && rm -rf src
+# Real sources (migrations are embedded by sqlx::migrate! at compile time).
+COPY migrations ./migrations
+COPY src ./src
+RUN touch src/main.rs src/lib.rs && cargo build --release
+
+FROM docker.io/library/debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --no-create-home app \
+    && mkdir -p /data/uploads && chown app:app /data/uploads
+COPY --from=builder /app/target/release/armada /usr/local/bin/armada
+USER app
+EXPOSE 8080
+CMD ["armada"]
