@@ -3,6 +3,7 @@ import { ChevronRight, History } from 'lucide-vue-next'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import BusinessSection from './BusinessSection.vue'
 import CategoriesSection from './CategoriesSection.vue'
+import PushSection from './PushSection.vue'
 import UsersSection from './UsersSection.vue'
 </script>
 
@@ -10,6 +11,7 @@ import UsersSection from './UsersSection.vue'
   <PageHeader title="Pengaturan" />
   <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
     <div class="flex flex-col gap-4">
+      <PushSection />
       <BusinessSection />
       <RouterLink to="/history" class="card flex items-center gap-3 p-4 font-semibold">
         <span class="grid size-9 place-items-center rounded-xl bg-primary-50 text-primary-800">

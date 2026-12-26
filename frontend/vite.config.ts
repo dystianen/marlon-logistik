@@ -7,7 +7,6 @@ import { defineConfig } from 'vitest/config'
 const THEME = '#0B4F4F'
 const BG = '#EEF5F4'
 /** Served by the backend: never answered from the SPA shell or a cache. */
-const BACKEND = /^\/(api|healthz)(\/|$)/
 const proxy = { '/api': process.env.VITE_API_TARGET || 'http://localhost:8080' }
 
 export default defineConfig({
@@ -16,6 +15,10 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
         id: '/',
@@ -33,11 +36,6 @@ export default defineConfig({
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
-      },
-      workbox: {
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [BACKEND],
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       },
     }),
   ],

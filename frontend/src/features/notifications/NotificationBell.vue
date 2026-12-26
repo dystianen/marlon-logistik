@@ -13,11 +13,13 @@ import { useRouter } from 'vue-router'
 import { relativeTime } from '@/shared/lib/relativeTime'
 import Modal from '@/shared/ui/Modal.vue'
 import { type AppNotification, useNotificationMutations, useNotifications } from './api'
+import { usePush } from './usePush'
 
 const router = useRouter()
 const { data } = useNotifications()
 const { markRead, markAllRead } = useNotificationMutations()
 const open = ref(false)
+const push = usePush()
 
 const unread = computed(() => data.value?.unread ?? 0)
 const badge = computed(() => (unread.value > 9 ? '9+' : String(unread.value)))
@@ -75,7 +77,21 @@ async function openItem(n: AppNotification) {
         <CheckCheck class="size-4" />Tandai semua dibaca
       </button>
     </div>
-    <slot name="top" />
+    <div
+      v-if="push.supported.value && !push.enabled.value"
+      class="mb-3 flex items-center gap-3 rounded-2xl bg-primary-50 p-3"
+    >
+      <p class="flex-1 text-sm text-primary-900">Dapatkan notifikasi ini di layar HP.</p>
+      <button
+        type="button"
+        class="rounded-full bg-primary-900 px-3.5 py-2 text-xs font-semibold text-white"
+        :disabled="push.busy.value"
+        @click="push.enable()"
+      >
+        Aktifkan
+      </button>
+    </div>
+    <p v-if="push.error.value" class="mb-3 text-sm text-danger">{{ push.error.value }}</p>
     <p v-if="!data?.items.length" class="py-10 text-center text-sm text-muted">
       Belum ada notifikasi.
     </p>
