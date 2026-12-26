@@ -154,3 +154,33 @@ async fn orders_and_spending_and_receivables(pool: PgPool) {
     let rec = report(&app, &c, "/api/reports/receivables").await;
     assert_eq!(rec["total"], 5_000_000);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn yearly_december_matches_monthly(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let c = app.login("a@x.id").await;
+    seed_december(&app, &c).await;
+    let y = report(&app, &c, "/api/reports/yearly?year=2026").await;
+    let months = y["months"].as_array().unwrap();
+    assert_eq!(months.len(), 12);
+    assert_eq!(months[0]["month"], "2026-01");
+    assert_eq!(months[11]["netProfit"], -800_000);
+    assert_eq!(months[10]["revenue"], 9_000_000);
+    assert_eq!(y["totals"]["revenue"], 18_000_000);
+    assert_eq!(y["totals"]["month"], "total");
+    assert_eq!(y["totals"]["netProfit"], 8_200_000);
+    assert_eq!(y["year"], 2026);
+    assert!(!y["perVehicle"].as_array().unwrap().is_empty());
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn yearly_bad_year_422(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let c = app.login("a@x.id").await;
+    let (s, _) = app
+        .request(Method::GET, "/api/reports/yearly?year=1999", None, Some(&c))
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    let y = report(&app, &c, "/api/reports/yearly").await;
+    assert_eq!(y["year"], 2026);
+}

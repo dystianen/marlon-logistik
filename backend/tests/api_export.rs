@@ -160,3 +160,25 @@ async fn export_requires_login(pool: PgPool) {
         .await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn export_yearly_sheets(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let c = app.login("a@x.id").await;
+    seed_december(&app, &c).await;
+    let (s, h, bytes) = download(&app, &c, "report=yearly&year=2026").await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(h[header::CONTENT_DISPOSITION]
+        .to_str()
+        .unwrap()
+        .contains("Armada-tahunan-2026.xlsx"));
+    let mut wb = workbook(bytes);
+    assert_eq!(wb.sheet_names(), ["Tahunan", "Per Truk Tahunan"]);
+    let y = wb.worksheet_range("Tahunan").unwrap();
+    let total = row_of(&y, 0, "Total");
+    let header = row_of(&y, 0, "Bulan");
+    let col = (0..y.width())
+        .find(|&j| y.get((header, j)) == Some(&Data::String("Pendapatan".into())))
+        .unwrap();
+    assert_eq!(y.get((total, col)), Some(&Data::Float(18_000_000.0)));
+}

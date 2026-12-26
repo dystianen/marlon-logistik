@@ -128,6 +128,7 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/reports/orders", get(reports::orders))
         .route("/reports/receivables", get(reports::receivables))
         .route("/reports/spending", get(reports::spending))
+        .route("/reports/yearly", get(reports::yearly))
         .route("/reports/export.xlsx", get(reports::export_xlsx))
         .route("/receivables", get(payments::receivables))
         .route(

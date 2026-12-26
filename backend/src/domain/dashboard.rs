@@ -22,6 +22,38 @@ pub struct Dashboard {
     pub receivables_count: i64,
     pub taxes_due: Vec<DueTax>,
     pub recent_orders: Vec<OrderView>,
+    pub prev_month_profit: i64,
+    /// Last 6 months, oldest first, ending with the current month.
+    pub trend: Vec<TrendPoint>,
+    pub cost_breakdown: CostBreakdown,
+    /// Profit per truck this month, top 5.
+    pub vehicle_profit: Vec<VehicleProfit>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrendPoint {
+    pub month: String,
+    pub revenue: i64,
+    pub net_profit: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CostBreakdown {
+    pub departure: i64,
+    /// Loading + unloading fees.
+    pub handling: i64,
+    pub maintenance: i64,
+    pub taxes: i64,
+    pub expenses: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VehicleProfit {
+    pub vehicle_id: i64,
+    pub plate: String,
+    pub profit: i64,
 }
 
 pub async fn build(state: &AppState) -> AppResult<Dashboard> {
@@ -53,7 +85,42 @@ pub async fn build(state: &AppState) -> AppResult<Dashboard> {
     for id in recent_ids {
         recent_orders.push(orders::get(&mut conn, id).await?);
     }
+    let mut trend = Vec::with_capacity(6);
+    for back in (0..6).rev() {
+        let first_m = first
+            .checked_sub_months(chrono::Months::new(back))
+            .unwrap_or(first);
+        let p = reports::profit_loss(pool, &reports::month_of(first_m)).await?;
+        trend.push(TrendPoint {
+            month: first_m.format("%Y-%m").to_string(),
+            revenue: p.revenue,
+            net_profit: p.net_profit,
+        });
+    }
+    let prev_month_profit = trend.get(4).map(|t| t.net_profit).unwrap_or(0);
+    let mut vehicle_profit: Vec<VehicleProfit> = reports::per_vehicle(pool, &period)
+        .await?
+        .into_iter()
+        .map(|r| VehicleProfit {
+            vehicle_id: r.vehicle_id,
+            plate: r.plate,
+            profit: r.profit,
+        })
+        .collect();
+    vehicle_profit.sort_by_key(|v| std::cmp::Reverse(v.profit));
+    vehicle_profit.truncate(5);
+    let cost_breakdown = CostBreakdown {
+        departure: pl.do_costs.departure,
+        handling: pl.do_costs.loading + pl.do_costs.unloading,
+        maintenance: pl.maintenance,
+        taxes: pl.taxes,
+        expenses: pl.expenses,
+    };
     Ok(Dashboard {
+        prev_month_profit,
+        trend,
+        cost_breakdown,
+        vehicle_profit,
         month_profit: pl.net_profit,
         month_revenue: pl.revenue,
         orders_on_road: on_road,

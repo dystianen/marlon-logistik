@@ -8,7 +8,7 @@ use crate::{
     domain::{
         orders::{DoStatus, OrderView, PaymentStatus},
         payments::Receivables,
-        reports::{Period, ProfitLoss, Spending, VehicleRow},
+        reports::{Period, ProfitLoss, Spending, VehicleRow, Yearly},
         settings::BusinessSettings,
         taxes::TaxKind,
     },
@@ -21,6 +21,8 @@ pub enum ReportSheet {
     Orders(Vec<OrderView>),
     Receivables(Receivables),
     Spending(Spending),
+    /// Two sheets: 12 months + total, and per truck for the year.
+    Yearly(Yearly),
 }
 
 struct Formats {
@@ -394,6 +396,83 @@ fn spending(
     total_row(ws, f, row, &[(4, total)])
 }
 
+fn yearly(wb: &mut Workbook, f: &Formats, s: &BusinessSettings, y: &Yearly) -> AppResult<()> {
+    const MONTHS: [&str; 12] = [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+    ];
+    let ws = wb.add_worksheet();
+    ws.set_name("Tahunan").map_err(x)?;
+    let cols = [
+        ("Bulan", 14.0),
+        ("Jumlah DO", 10.0),
+        ("Pendapatan", 16.0),
+        ("Biaya DO", 16.0),
+        ("Maintenance", 14.0),
+        ("Pajak", 14.0),
+        ("Pengeluaran", 14.0),
+        ("Laba bersih", 16.0),
+    ];
+    let mut row = heading(
+        ws,
+        f,
+        s,
+        &format!("Laporan Tahunan {}", y.year),
+        None,
+        &cols,
+    )?;
+    for (i, m) in y.months.iter().enumerate() {
+        text(ws, row, 0, MONTHS[i])?;
+        ws.write_number(row, 1, m.order_count as f64).map_err(x)?;
+        for (j, v) in [
+            m.revenue,
+            m.do_costs,
+            m.maintenance,
+            m.taxes,
+            m.expenses,
+            m.net_profit,
+        ]
+        .iter()
+        .enumerate()
+        {
+            money(ws, f, row, 2 + j as u16, *v)?;
+        }
+        row += 1;
+    }
+    let t = &y.totals;
+    total_row(
+        ws,
+        f,
+        row,
+        &[
+            (2, t.revenue),
+            (3, t.do_costs),
+            (4, t.maintenance),
+            (5, t.taxes),
+            (6, t.expenses),
+            (7, t.net_profit),
+        ],
+    )?;
+    let period = Period {
+        from: NaiveDate::from_ymd_opt(y.year, 1, 1).unwrap_or_default(),
+        to: NaiveDate::from_ymd_opt(y.year, 12, 31).unwrap_or_default(),
+    };
+    let ws = wb.add_worksheet();
+    vehicles(ws, f, s, &period, &y.per_vehicle)?;
+    ws.set_name("Per Truk Tahunan").map_err(x)?;
+    Ok(())
+}
+
 pub fn workbook(
     reports: &[ReportSheet],
     settings: &BusinessSettings,
@@ -403,8 +482,13 @@ pub fn workbook(
     let f = Formats::new();
     let mut wb = Workbook::new();
     for r in reports {
+        if let ReportSheet::Yearly(y) = r {
+            yearly(&mut wb, &f, settings, y)?;
+            continue;
+        }
         let ws = wb.add_worksheet();
         match r {
+            ReportSheet::Yearly(_) => unreachable!("handled above"),
             ReportSheet::ProfitLoss(pl) => profit_loss(ws, &f, settings, pl)?,
             ReportSheet::Vehicles(v) => vehicles(ws, &f, settings, period, v)?,
             ReportSheet::Orders(o) => orders(ws, &f, settings, period, o)?,

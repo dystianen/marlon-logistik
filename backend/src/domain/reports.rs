@@ -314,3 +314,82 @@ pub async fn spending(pool: &PgPool, p: &Period) -> AppResult<Spending> {
         },
     })
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonthRow {
+    /// `"2026-01"`, or `"total"` for the totals row.
+    pub month: String,
+    pub revenue: i64,
+    pub do_costs: i64,
+    pub maintenance: i64,
+    pub taxes: i64,
+    pub expenses: i64,
+    pub net_profit: i64,
+    pub order_count: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Yearly {
+    pub year: i32,
+    pub months: Vec<MonthRow>,
+    pub totals: MonthRow,
+    pub per_vehicle: Vec<VehicleRow>,
+}
+
+/// The calendar month starting at `first`.
+pub fn month_of(first: NaiveDate) -> Period {
+    month_period(first)
+}
+
+/// Profit-loss for each month of `year` (same rules as [`profit_loss`]) and per truck for the year.
+pub async fn yearly(pool: &PgPool, year: i32) -> AppResult<Yearly> {
+    if !(2000..=2100).contains(&year) {
+        return Err(validation("Tahun tidak valid"));
+    }
+    let mut months = Vec::with_capacity(12);
+    let mut totals = MonthRow {
+        month: "total".into(),
+        revenue: 0,
+        do_costs: 0,
+        maintenance: 0,
+        taxes: 0,
+        expenses: 0,
+        net_profit: 0,
+        order_count: 0,
+    };
+    for m in 1..=12 {
+        let first =
+            NaiveDate::from_ymd_opt(year, m, 1).ok_or_else(|| validation("Tahun tidak valid"))?;
+        let pl = profit_loss(pool, &month_period(first)).await?;
+        let row = MonthRow {
+            month: first.format("%Y-%m").to_string(),
+            revenue: pl.revenue,
+            do_costs: pl.do_costs.total,
+            maintenance: pl.maintenance,
+            taxes: pl.taxes,
+            expenses: pl.expenses,
+            net_profit: pl.net_profit,
+            order_count: pl.order_count,
+        };
+        totals.revenue += row.revenue;
+        totals.do_costs += row.do_costs;
+        totals.maintenance += row.maintenance;
+        totals.taxes += row.taxes;
+        totals.expenses += row.expenses;
+        totals.net_profit += row.net_profit;
+        totals.order_count += row.order_count;
+        months.push(row);
+    }
+    let whole = Period {
+        from: NaiveDate::from_ymd_opt(year, 1, 1).ok_or_else(|| validation("Tahun tidak valid"))?,
+        to: NaiveDate::from_ymd_opt(year, 12, 31).ok_or_else(|| validation("Tahun tidak valid"))?,
+    };
+    Ok(Yearly {
+        year,
+        months,
+        totals,
+        per_vehicle: per_vehicle(pool, &whole).await?,
+    })
+}
