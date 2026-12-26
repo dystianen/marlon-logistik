@@ -131,3 +131,13 @@ export function activeExpenseFilters(s: ExpenseFilterState): { key: ExpenseFilte
   if (s.vehicleId) out.push({ key: 'vehicleId' })
   return out
 }
+
+/** Report period: a month (default the current one) or a date range; no "all time". */
+export function parseReportPeriod(q: RawQuery, defaultMonth: string): PeriodState {
+  const p = parsePeriod(q, defaultMonth)
+  return p.month || (p.from && p.to) ? p : { month: defaultMonth, from: null, to: null }
+}
+
+export function reportPeriodQuery(p: PeriodState, defaultMonth: string): Record<string, string> {
+  return periodQuery(p, defaultMonth)
+}
