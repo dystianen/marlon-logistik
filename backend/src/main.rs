@@ -43,6 +43,7 @@ async fn main() -> anyhow::Result<()> {
         google,
         clock: Arc::new(chrono::Utc::now),
     };
+    tokio::spawn(reminder_loop(state.clone()));
     let app = build_app(state);
     let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
@@ -50,4 +51,21 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!("listening on {bind_addr}");
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+/// Creates reminders at start and then every hour.
+async fn reminder_loop(state: AppState) {
+    let mut every_hour = tokio::time::interval(std::time::Duration::from_secs(3600));
+    loop {
+        every_hour.tick().await;
+        match armada::domain::reminders::check(&state.pool, state.today()).await {
+            Ok(created) => {
+                if !created.is_empty() {
+                    tracing::info!(count = created.len(), "reminders created");
+                }
+                armada::api::after_commit(&state, created);
+            }
+            Err(e) => tracing::warn!("reminder check failed: {e:?}"),
+        }
+    }
 }

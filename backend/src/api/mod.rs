@@ -25,7 +25,7 @@ pub(crate) async fn notify_others(
 }
 
 /// Hands notifications created by a committed transaction to push delivery.
-pub(crate) fn after_commit(state: &AppState, created: Vec<Notification>) {
+pub fn after_commit(state: &AppState, created: Vec<Notification>) {
     let _ = (state, created);
 }
 
