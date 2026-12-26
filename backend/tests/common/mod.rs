@@ -2,7 +2,10 @@
 
 use std::sync::{Arc, Mutex};
 
-use armada::{build_app, config::Config, google::FakeGoogleVerifier, state::AppState};
+use armada::{
+    build_app, config::Config, google::FakeGoogleVerifier, push::RecordingPushSender,
+    state::AppState,
+};
 use axum::{
     body::Body,
     http::{header, HeaderMap, Method, Request, StatusCode},
@@ -19,13 +22,21 @@ pub struct TestApp {
     pub pool: PgPool,
     pub state: AppState,
     pub upload_dir: tempfile::TempDir,
+    pub push: Arc<RecordingPushSender>,
     now: Arc<Mutex<DateTime<Utc>>>,
 }
 
 impl TestApp {
     pub async fn new(pool: PgPool) -> TestApp {
+        Self::with_config(pool, |_| {}).await
+    }
+
+    /// Like `new`, with a hook to adjust the test config.
+    pub async fn with_config(pool: PgPool, adjust: impl FnOnce(&mut Config)) -> TestApp {
         let upload_dir = tempfile::tempdir().expect("temp upload dir");
-        let config = Config::for_tests(upload_dir.path().to_path_buf());
+        let mut config = Config::for_tests(upload_dir.path().to_path_buf());
+        adjust(&mut config);
+        let push = Arc::new(RecordingPushSender::default());
         let now = Arc::new(Mutex::new(
             "2026-12-15T03:00:00Z".parse::<DateTime<Utc>>().unwrap(),
         ));
@@ -34,6 +45,7 @@ impl TestApp {
             pool: pool.clone(),
             config: Arc::new(config),
             google: Some(Arc::new(FakeGoogleVerifier)),
+            push: push.clone(),
             clock: Arc::new(move || *clock_now.lock().unwrap_or_else(|e| e.into_inner())),
         };
         TestApp {
@@ -41,6 +53,7 @@ impl TestApp {
             pool,
             state,
             upload_dir,
+            push,
             now,
         }
     }

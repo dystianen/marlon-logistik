@@ -12,6 +12,10 @@ pub struct Config {
     pub cookie_secure: bool,
     pub dev_login: bool,
     pub upload_dir: PathBuf,
+    /// Web Push (VAPID). Push is off unless all three are set.
+    pub vapid_public_key: Option<String>,
+    pub vapid_private_key: Option<String>,
+    pub vapid_subject: Option<String>,
 }
 
 fn env_bool(name: &str, default: bool) -> bool {
@@ -47,6 +51,9 @@ impl Config {
             upload_dir: env_opt("UPLOAD_DIR")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("./uploads")),
+            vapid_public_key: env_opt("VAPID_PUBLIC_KEY"),
+            vapid_private_key: env_opt("VAPID_PRIVATE_KEY"),
+            vapid_subject: env_opt("VAPID_SUBJECT"),
         })
     }
 
@@ -59,6 +66,9 @@ impl Config {
             cookie_secure: false,
             dev_login: true,
             upload_dir,
+            vapid_public_key: None,
+            vapid_private_key: None,
+            vapid_subject: None,
         }
     }
 }

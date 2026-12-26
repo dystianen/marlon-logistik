@@ -64,6 +64,17 @@ Aplikasi ini memakai server sendiri, terpisah dari cash-tracker, karena Caddy-ny
 
 Untuk update, jalankan `git pull && podman compose up -d --build`. Migrasi database berjalan sendiri.
 
+## Notifikasi HP (Web Push)
+
+Lonceng notifikasi selalu aktif. Untuk notifikasi yang muncul di layar HP:
+
+```sh
+./scripts/vapid-keys.sh >> .env      # lalu ganti VAPID_SUBJECT dengan email Anda
+podman compose up -d                 # restart backend
+```
+
+Setiap pengguna menekan **Aktifkan notifikasi di perangkat ini** di Pengaturan (sekali per HP atau browser). Di iPhone, Armada harus di-install dulu ke Layar Utama (iOS 16.4+). Kunci VAPID jangan diganti setelah dipakai, karena semua perangkat harus mengaktifkan ulang.
+
 ## Backup dan restore
 
 ```sh

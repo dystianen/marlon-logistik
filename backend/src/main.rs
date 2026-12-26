@@ -1,7 +1,14 @@
 use std::sync::Arc;
 
 use anyhow::Context;
-use armada::{build_app, config::Config, domain::users, google, state::AppState};
+use armada::{
+    build_app,
+    config::Config,
+    domain::users,
+    google,
+    push::{HttpPushSender, NoopPushSender, PushSender},
+    state::AppState,
+};
 use sqlx::postgres::PgPoolOptions;
 
 #[tokio::main]
@@ -36,11 +43,19 @@ async fn main() -> anyhow::Result<()> {
         .as_deref()
         .map(|id| Arc::new(google::HttpGoogleVerifier::new(id)) as Arc<dyn google::GoogleVerifier>);
     tracing::info!(enabled = google.is_some(), "google sign-in");
+    let push: Arc<dyn PushSender> = match (&config.vapid_private_key, &config.vapid_subject) {
+        (Some(key), Some(subject)) if config.vapid_public_key.is_some() => {
+            Arc::new(HttpPushSender::new(key, subject)?)
+        }
+        _ => Arc::new(NoopPushSender),
+    };
+    tracing::info!(enabled = config.vapid_private_key.is_some(), "web push");
     let bind_addr = config.bind_addr.clone();
     let state = AppState {
         pool,
         config: Arc::new(config),
         google,
+        push,
         clock: Arc::new(chrono::Utc::now),
     };
     tokio::spawn(reminder_loop(state.clone()));

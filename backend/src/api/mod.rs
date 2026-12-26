@@ -26,7 +26,7 @@ pub(crate) async fn notify_others(
 
 /// Hands notifications created by a committed transaction to push delivery.
 pub fn after_commit(state: &AppState, created: Vec<Notification>) {
-    let _ = (state, created);
+    crate::push::dispatch(state, created);
 }
 
 pub mod auth;
@@ -36,6 +36,7 @@ pub mod extract;
 pub mod notifications;
 pub mod orders;
 pub mod payments;
+pub mod push;
 pub mod receipts;
 pub mod reports;
 pub mod settings;
@@ -52,6 +53,9 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/audit", get(settings::audit_list))
         .route("/dashboard", get(settings::dashboard))
         .route("/notifications", get(notifications::list))
+        .route("/push/key", get(push::key))
+        .route("/push/subscriptions", post(push::subscribe))
+        .route("/push/unsubscribe", post(push::unsubscribe))
         .route("/notifications/read-all", post(notifications::read_all))
         .route("/notifications/{id}/read", post(notifications::read))
         .route("/users", get(users::list).post(users::create))
