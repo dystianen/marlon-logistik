@@ -13,7 +13,11 @@ export function useSettingsMutations() {
   return {
     saveSettings: useMutation({
       mutationFn: (s: BusinessSettings) => api<BusinessSettings>('PUT', '/settings', s),
-      onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
+      onSuccess: () =>
+        Promise.all([
+          qc.invalidateQueries({ queryKey: ['settings'] }),
+          qc.invalidateQueries({ queryKey: ['config'] }),
+        ]),
     }),
     addUser: useMutation({
       mutationFn: (email: string) => api<User>('POST', '/users', { email }),

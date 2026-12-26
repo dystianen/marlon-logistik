@@ -2,10 +2,12 @@
 import { LogOut, Truck } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/features/auth/store'
+import { useBusinessName } from '@/shared/api/useAppConfig'
 import { isActive, SIDEBAR } from './nav'
 
 const route = useRoute()
 const auth = useAuth()
+const businessName = useBusinessName()
 const emit = defineEmits<{ logout: [] }>()
 </script>
 
@@ -14,10 +16,12 @@ const emit = defineEmits<{ logout: [] }>()
     class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line/70 bg-surface px-4 py-6 lg:flex"
   >
     <div class="mb-8 flex items-center gap-3 px-2">
-      <div class="hero grid size-10 place-items-center !rounded-xl">
+      <div class="hero grid size-10 shrink-0 place-items-center !rounded-xl">
         <Truck class="size-5" />
       </div>
-      <span class="text-lg font-bold">Armada</span>
+      <span class="line-clamp-2 min-w-0 text-base leading-tight font-bold" :title="businessName">{{
+        businessName
+      }}</span>
     </div>
     <ul class="flex flex-1 flex-col gap-1">
       <li v-for="item in SIDEBAR" :key="item.to">

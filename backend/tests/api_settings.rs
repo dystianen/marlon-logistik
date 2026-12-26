@@ -120,3 +120,20 @@ async fn export_uses_business_name(pool: PgPool) {
     let s = wb.worksheet_range("Laba Rugi").unwrap();
     assert_eq!(s.get((0, 0)), Some(&Data::String("CV Maju Angkut".into())));
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn public_config_has_business_name(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let (_, v) = app.request(Method::GET, "/api/config", None, None).await;
+    assert_eq!(v["businessName"], "Armada");
+    let c = app.login("a@x.id").await;
+    app.request(
+        Method::PUT,
+        "/api/settings",
+        Some(json!({"businessName": "CV Marlon Logistik"})),
+        Some(&c),
+    )
+    .await;
+    let (_, v) = app.request(Method::GET, "/api/config", None, None).await;
+    assert_eq!(v["businessName"], "CV Marlon Logistik");
+}

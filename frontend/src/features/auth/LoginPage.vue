@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Truck } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ApiError } from '@/shared/api/client'
-import type { AppConfig, User } from '@/shared/api/types'
+import { useAppConfig } from '@/shared/api/useAppConfig'
+import type { User } from '@/shared/api/types'
 import AppButton from '@/shared/ui/AppButton.vue'
 import AppInput from '@/shared/ui/AppInput.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
@@ -13,17 +14,13 @@ import { useAuth } from './store'
 const auth = useAuth()
 const router = useRouter()
 const route = useRoute()
-const config = ref<AppConfig | null>(null)
+const { data: config, error: configError } = useAppConfig()
 const error = ref<string | null>(null)
 const devEmail = ref('')
 const busy = ref(false)
 
-onMounted(async () => {
-  try {
-    config.value = await api<AppConfig>('GET', '/config')
-  } catch (e) {
-    error.value = e instanceof ApiError ? e.message : 'Gagal memuat halaman'
-  }
+watch(configError, (e) => {
+  if (e) error.value = e instanceof ApiError ? e.message : 'Gagal memuat halaman'
 })
 
 async function signIn(path: string, body: unknown) {
@@ -54,7 +51,9 @@ async function signIn(path: string, body: unknown) {
         >
           <Truck class="size-7" />
         </div>
-        <h1 class="text-[32px] leading-[1.1] font-bold lg:text-[44px]">Armada</h1>
+        <h1 class="text-[32px] leading-[1.1] font-bold lg:text-[44px]">
+          {{ config?.businessName || 'Armada' }}
+        </h1>
         <p class="mt-3 max-w-sm text-[15px] text-white/75">
           Catat DO, penerimaan, biaya truk, dan lihat laba usaha angkutan Anda di satu tempat.
         </p>

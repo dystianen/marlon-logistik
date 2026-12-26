@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth/store'
 import NotificationBell from '@/features/notifications/NotificationBell.vue'
+import { useBusinessName } from '@/shared/api/useAppConfig'
 import BottomNav from './BottomNav.vue'
 import PageView from './PageView.vue'
 import SideNav from './SideNav.vue'
@@ -11,6 +12,7 @@ import SideNav from './SideNav.vue'
 const auth = useAuth()
 const router = useRouter()
 const scrolled = ref(false)
+const businessName = useBusinessName()
 const onScroll = () => (scrolled.value = window.scrollY > 8)
 onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
@@ -32,11 +34,11 @@ async function logout() {
         "
       >
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-10">
-          <RouterLink to="/" class="flex items-center gap-2.5 lg:invisible">
-            <span class="hero grid size-9 place-items-center !rounded-xl !shadow-none">
+          <RouterLink to="/" class="flex min-w-0 items-center gap-2.5 lg:invisible">
+            <span class="hero grid size-9 shrink-0 place-items-center !rounded-xl !shadow-none">
               <Truck class="size-[18px]" />
             </span>
-            <span class="text-base font-bold">Armada</span>
+            <span class="truncate text-base font-bold">{{ businessName }}</span>
           </RouterLink>
           <NotificationBell />
         </div>

@@ -33,11 +33,14 @@ async fn login_response(state: &AppState, user: &User) -> AppResult<Response> {
     Ok(([(header::SET_COOKIE, cookie)], Json(user.clone())).into_response())
 }
 
-pub async fn config(State(state): State<AppState>) -> Json<Value> {
-    Json(json!({
+/// Public app config. The business name is shown on the login page and as the app title.
+pub async fn config(State(state): State<AppState>) -> AppResult<Json<Value>> {
+    let business = crate::domain::settings::get(&state.pool).await?;
+    Ok(Json(json!({
         "googleClientId": state.config.google_client_id,
         "devLogin": state.config.dev_login,
-    }))
+        "businessName": business.business_name,
+    })))
 }
 
 #[derive(Deserialize)]
