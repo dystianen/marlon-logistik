@@ -7,7 +7,9 @@ use axum::{
 use crate::state::AppState;
 
 pub mod auth;
+pub mod customers;
 pub mod extract;
+pub mod orders;
 pub mod users;
 pub mod vehicles;
 
@@ -40,7 +42,21 @@ pub fn router(state: &AppState) -> Router<AppState> {
             "/taxes/{id}",
             patch(vehicles::update_tax).delete(vehicles::delete_tax),
         )
-        .route("/taxes/{id}/pay", post(vehicles::pay_tax));
+        .route("/taxes/{id}/pay", post(vehicles::pay_tax))
+        .route("/customers", get(customers::list).post(customers::create))
+        .route(
+            "/customers/{id}",
+            patch(customers::update).delete(customers::delete),
+        )
+        .route("/orders", get(orders::list).post(orders::create))
+        .route(
+            "/orders/{id}",
+            get(orders::get)
+                .patch(orders::update)
+                .delete(orders::delete),
+        )
+        .route("/orders/{id}/depart", post(orders::depart))
+        .route("/orders/{id}/cancel", post(orders::cancel));
     if state.config.dev_login {
         router = router.route("/auth/dev-login", post(auth::dev_login));
     }

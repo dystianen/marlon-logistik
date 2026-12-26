@@ -143,3 +143,49 @@ pub fn session_cookie(headers: &HeaderMap) -> Option<String> {
         .and_then(|v| v.split(';').next())
         .map(str::to_string)
 }
+
+/// Creates an active vehicle and returns its id.
+pub async fn make_vehicle(app: &TestApp, cookie: &str, plate: &str) -> i64 {
+    let (status, v) = app
+        .request(
+            Method::POST,
+            "/api/vehicles",
+            Some(serde_json::json!({ "plate": plate })),
+            Some(cookie),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{v}");
+    v["id"].as_i64().unwrap()
+}
+
+/// Creates a DO with one item (100 sak semen) and returns the order JSON.
+pub async fn make_order(
+    app: &TestApp,
+    cookie: &str,
+    vehicle_id: i64,
+    date: &str,
+    price: i64,
+    departure: i64,
+    loading: i64,
+) -> Value {
+    let (status, o) = app
+        .request(
+            Method::POST,
+            "/api/orders",
+            Some(serde_json::json!({
+                "date": date,
+                "vehicleId": vehicle_id,
+                "customerName": "PT Maju Jaya",
+                "origin": "Gresik",
+                "destination": "Surabaya",
+                "items": [{ "name": "Semen", "qty": "100", "unit": "sak" }],
+                "price": price,
+                "departureCost": departure,
+                "loadingFee": loading,
+            })),
+            Some(cookie),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{o}");
+    o
+}
