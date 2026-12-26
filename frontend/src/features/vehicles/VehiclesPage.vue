@@ -60,7 +60,7 @@ const subtitle = (v: Vehicle) => [v.kind, v.year].filter(Boolean).join(' · ') |
       <AppButton @click="formOpen = true"><Plus class="size-4" />Tambah truk</AppButton>
     </EmptyState>
   </div>
-  <ul v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+  <ul v-else class="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
     <li v-for="v in data" :key="v.id">
       <button
         type="button"

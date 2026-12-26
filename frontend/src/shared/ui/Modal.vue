@@ -26,12 +26,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition duration-200"
-      enter-from-class="opacity-0"
-      leave-active-class="transition duration-150"
-      leave-to-class="opacity-0"
-    >
+    <Transition name="sheet" :duration="{ enter: 360, leave: 240 }">
       <div
         v-if="open"
         class="fixed inset-0 z-50 flex items-end justify-center bg-primary-950/40 backdrop-blur-[2px] md:items-center md:p-6"
@@ -40,7 +35,7 @@ onBeforeUnmount(() => {
         <div
           role="dialog"
           :aria-label="title"
-          class="flex max-h-[92dvh] w-full flex-col rounded-t-[24px] bg-surface shadow-[var(--shadow-float)] md:rounded-[24px]"
+          class="sheet-panel flex max-h-[92dvh] w-full flex-col rounded-t-[24px] bg-surface shadow-[var(--shadow-float)] md:rounded-[24px]"
           :class="wide ? 'md:max-w-2xl' : 'md:max-w-lg'"
         >
           <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-2">

@@ -104,7 +104,7 @@ const actions = [
     </div>
   </div>
 
-  <div class="grid gap-4 lg:grid-cols-12">
+  <div class="stagger grid gap-4 lg:grid-cols-12">
     <RouterLink
       to="/reports"
       class="hero relative overflow-hidden p-5 lg:col-span-6 lg:row-span-2 lg:p-7"

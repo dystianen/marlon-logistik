@@ -9,7 +9,7 @@ import UsersSection from './UsersSection.vue'
 
 <template>
   <PageHeader title="Pengaturan" />
-  <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
+  <div class="stagger grid gap-4 lg:grid-cols-2 lg:items-start">
     <div class="flex flex-col gap-4">
       <PushSection />
       <BusinessSection />

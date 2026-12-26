@@ -12,7 +12,7 @@ import {
 import { formatRupiah, formatRupiahShort } from './rupiah'
 
 Chart.register(BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend)
-Chart.defaults.font.family = "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif"
+Chart.defaults.font.family = "'Poppins', ui-sans-serif, system-ui, sans-serif"
 Chart.defaults.color = '#6B807E'
 
 /** The teal family, darkest first (spec §5). */

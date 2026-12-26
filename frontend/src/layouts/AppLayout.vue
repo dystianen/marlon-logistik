@@ -42,7 +42,11 @@ async function logout() {
       </header>
       <main class="px-4 pt-1 pb-32 sm:px-6 lg:px-10 lg:pb-12">
         <div class="mx-auto max-w-6xl">
-          <RouterView />
+          <RouterView v-slot="{ Component, route }">
+            <Transition name="page" mode="out-in">
+              <component :is="Component" :key="route.path" />
+            </Transition>
+          </RouterView>
         </div>
       </main>
     </div>
