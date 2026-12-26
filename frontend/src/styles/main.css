@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --color-primary-950: #073838;
+  --color-primary-900: #0b4f4f;
+  --color-primary-800: #0e5d5d;
+  --color-primary-700: #11696a;
+  --color-primary-600: #1a7f7f;
+  --color-primary-500: #2a9a98;
+  --color-primary-200: #bfe3de;
+  --color-primary-100: #dcefec;
+  --color-primary-50: #eef7f5;
+  --color-bg: #eef5f4;
+  --color-surface: #ffffff;
+  --color-ink: #14302f;
+  --color-muted: #6b807e;
+  --color-line: #dfe9e7;
+  --color-success: #1f9d63;
+  --color-success-soft: #e1f5ea;
+  --color-warning: #c27a0e;
+  --color-warning-soft: #fdf1dc;
+  --color-danger: #c8423b;
+  --color-danger-soft: #fbe6e4;
+  --color-info: #2f6fb3;
+  --color-info-soft: #e3eefa;
+  --radius-card: 18px;
+  --shadow-card: 0 1px 2px rgb(11 79 79 / 0.04), 0 8px 24px -12px rgb(11 79 79 / 0.18);
+  --shadow-float: 0 12px 32px -12px rgb(7 56 56 / 0.35);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+}
+
+@utility card {
+  @apply rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)];
+}
+
+@utility hero {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(42 154 152 / 0.55), transparent 60%),
+    linear-gradient(140deg, var(--color-primary-900), var(--color-primary-950));
+  @apply rounded-[var(--radius-card)] text-white shadow-[var(--shadow-float)];
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11px;
+  }
+  nav,
+  aside,
+  header.app-topbar,
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .card,
+  .hero {
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #000 !important;
+    border-radius: 0 !important;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  th,
+  td {
+    border-bottom: 1px solid #ccc;
+  }
+}
