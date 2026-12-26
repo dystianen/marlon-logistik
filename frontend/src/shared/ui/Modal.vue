@@ -55,7 +55,7 @@ onBeforeUnmount(() => {
           <div class="flex-1 overflow-y-auto px-5 pb-5">
             <slot />
           </div>
-          <div v-if="$slots.footer" class="pb-safe border-t border-line px-5 pt-3 pb-4">
+          <div v-if="$slots.footer" class="sheet-footer border-t border-line px-5 pt-4">
             <slot name="footer" />
           </div>
         </div>

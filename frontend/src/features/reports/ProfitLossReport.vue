@@ -12,7 +12,10 @@ const minus = (n: number) => (n ? `−${formatRupiah(n)}` : formatRupiah(0))
 
 <template>
   <div v-if="isPending" class="card h-80 animate-pulse" />
-  <div v-else-if="data" class="grid gap-4 lg:grid-cols-[1fr_18rem] lg:items-start">
+  <div
+    v-else-if="data"
+    class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_18rem] lg:items-start [&>*]:min-w-0"
+  >
     <section class="card overflow-hidden">
       <table class="w-full text-[15px]">
         <tbody>

@@ -227,6 +227,14 @@
   }
 }
 
+/* Sheet actions keep clear of the screen edge, the home indicator and browser toolbars. */
+@utility sheet-footer {
+  padding-bottom: calc(max(env(safe-area-inset-bottom), 0px) + 24px);
+  @media (min-width: 768px) {
+    padding-bottom: 20px;
+  }
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

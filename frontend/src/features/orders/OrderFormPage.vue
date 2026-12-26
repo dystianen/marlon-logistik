@@ -133,7 +133,7 @@ async function submit() {
     :back="editing ? `/orders/${id}` : '/orders'"
   />
   <form
-    class="grid gap-4 pb-24 lg:grid-cols-[1fr_20rem] lg:items-start lg:pb-0"
+    class="grid grid-cols-1 gap-4 pb-24 lg:grid-cols-[1fr_20rem] lg:items-start lg:pb-0 [&>*]:min-w-0"
     @submit.prevent="submit"
   >
     <div class="flex flex-col gap-4">

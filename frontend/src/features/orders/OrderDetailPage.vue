@@ -123,7 +123,10 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
   </PageHeader>
 
   <div v-if="isPending" class="card h-48 animate-pulse" />
-  <div v-else-if="o" class="grid gap-4 lg:grid-cols-[1fr_22rem] lg:items-start">
+  <div
+    v-else-if="o"
+    class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_22rem] lg:items-start [&>*]:min-w-0"
+  >
     <div class="flex flex-col gap-4">
       <FormAlert :message="error" />
 

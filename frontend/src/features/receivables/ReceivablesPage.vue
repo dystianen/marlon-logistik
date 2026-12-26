@@ -33,7 +33,7 @@ const ageTone = (days: number) =>
         text="Semua DO yang sudah diterima sudah lunas."
       />
     </div>
-    <div class="stagger grid gap-4 lg:grid-cols-2">
+    <div class="stagger grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
       <section v-for="c in data.customers" :key="c.customerId" class="card overflow-hidden">
         <div class="flex items-center justify-between border-b border-line px-4 py-3">
           <p class="font-bold">{{ c.name }}</p>

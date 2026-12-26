@@ -23,7 +23,7 @@ defineProps<{
     >
       <component :is="icon" class="size-4" />
     </span>
-    <span class="tabular truncate text-lg leading-tight font-bold lg:text-xl">{{ value }}</span>
+    <span class="tabular text-base leading-tight font-bold sm:text-lg lg:text-xl">{{ value }}</span>
     <span class="text-[11px] leading-snug font-medium text-muted">
       {{ label }}<template v-if="hint"> · {{ hint }}</template>
     </span>
