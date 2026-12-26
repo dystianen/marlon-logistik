@@ -25,6 +25,44 @@ pub fn validation(msg: impl Into<String>) -> AppError {
 
 pub const IN_USE: &str = "Data masih dipakai oleh data lain";
 
+/// True when `e` is a unique-constraint violation.
+pub fn is_unique_violation(e: &sqlx::Error) -> bool {
+    matches!(e, sqlx::Error::Database(db) if db.code().as_deref() == Some("23505"))
+}
+
+/// Maps a unique violation to a 422 with `msg`, anything else as usual.
+pub fn unique_as(msg: &'static str) -> impl Fn(sqlx::Error) -> AppError {
+    move |e| {
+        if is_unique_violation(&e) {
+            AppError::Validation(msg.to_string())
+        } else {
+            e.into()
+        }
+    }
+}
+
+/// Trimmed text, or `None` when blank.
+pub fn clean(s: Option<String>) -> Option<String> {
+    s.map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+}
+
+/// Trimmed required text, or a 422 with `msg`.
+pub fn required(s: &str, msg: &str) -> AppResult<String> {
+    let v = s.trim();
+    if v.is_empty() {
+        return Err(AppError::Validation(msg.to_string()));
+    }
+    Ok(v.to_string())
+}
+
+/// A non-negative rupiah amount, or a 422 naming `field`.
+pub fn non_negative(v: i64, field: &str) -> AppResult<i64> {
+    if v < 0 {
+        return Err(AppError::Validation(format!("{field} tidak boleh negatif")));
+    }
+    Ok(v)
+}
+
 impl From<sqlx::Error> for AppError {
     fn from(e: sqlx::Error) -> Self {
         match e {
