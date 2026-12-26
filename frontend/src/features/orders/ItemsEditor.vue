@@ -11,11 +11,25 @@ export interface ItemRow {
 
 const items = defineModel<ItemRow[]>({ required: true })
 let nextKey = 1_000
+/** Suggestions only: any unit can still be typed. */
+const UNITS = [
+  'box',
+  'kg',
+  'tonase',
+  'kubik',
+  'sak',
+  'karung',
+  'dus',
+  'unit',
+  'batang',
+  'liter',
+  'rit',
+]
 
 function add() {
   items.value = [
     ...items.value,
-    { key: nextKey++, name: '', qty: '', unit: items.value.at(-1)?.unit ?? 'sak' },
+    { key: nextKey++, name: '', qty: '', unit: items.value.at(-1)?.unit ?? 'box' },
   ]
 }
 function remove(key: number) {
@@ -67,11 +81,7 @@ function remove(key: number) {
       </div>
     </div>
     <datalist id="unit-options">
-      <option
-        v-for="u in ['sak', 'ton', 'kg', 'unit', 'dus', 'batang', 'm3', 'rit']"
-        :key="u"
-        :value="u"
-      />
+      <option v-for="u in UNITS" :key="u" :value="u" />
     </datalist>
     <button
       type="button"

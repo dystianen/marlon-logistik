@@ -34,7 +34,7 @@ const form = reactive({
   customer: { id: null, name: '' } as CustomerChoice,
   origin: '',
   destination: '',
-  items: [{ key: 1, name: '', qty: '', unit: 'sak' }] as ItemRow[],
+  items: [{ key: 1, name: '', qty: '', unit: 'box' }] as ItemRow[],
   price: null as number | null,
   departureCost: null as number | null,
   loadingFee: null as number | null,
