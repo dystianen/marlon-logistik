@@ -46,7 +46,11 @@ impl From<anyhow::Error> for AppError {
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let (status, code, message) = match self {
-            AppError::NotFound => (StatusCode::NOT_FOUND, "not_found", "Data tidak ditemukan".to_string()),
+            AppError::NotFound => (
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "Data tidak ditemukan".to_string(),
+            ),
             AppError::Unauthorized => (
                 StatusCode::UNAUTHORIZED,
                 "unauthorized",
@@ -54,9 +58,11 @@ impl IntoResponse for AppError {
             ),
             AppError::UnauthorizedMsg(m) => (StatusCode::UNAUTHORIZED, "unauthorized", m),
             AppError::Validation(m) => (StatusCode::UNPROCESSABLE_ENTITY, "validation", m),
-            AppError::UnsupportedMediaType(m) => {
-                (StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type", m)
-            }
+            AppError::UnsupportedMediaType(m) => (
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+                "unsupported_media_type",
+                m,
+            ),
             AppError::PayloadTooLarge(m) => (StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large", m),
             AppError::Internal(e) => {
                 tracing::error!(error = ?e, "internal error");

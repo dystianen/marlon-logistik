@@ -1,0 +1,98 @@
+use axum::{
+    extract::State,
+    http::{header, HeaderMap, HeaderValue, StatusCode},
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use super::extract::{cookie_value, ApiJson, CurrentUser, SESSION_COOKIE};
+use crate::{
+    config::Config,
+    domain::{sessions, users, users::User},
+    error::{AppError, AppResult},
+    state::AppState,
+};
+
+const SESSION_MAX_AGE_SECS: u32 = 30 * 24 * 60 * 60;
+const NOT_REGISTERED: &str =
+    "Email ini belum terdaftar. Minta pemilik menambahkannya di Pengaturan.";
+
+fn session_cookie(config: &Config, value: &str, max_age: u32) -> AppResult<HeaderValue> {
+    let secure = if config.cookie_secure { "; Secure" } else { "" };
+    HeaderValue::from_str(&format!(
+        "{SESSION_COOKIE}={value}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}{secure}"
+    ))
+    .map_err(|e| AppError::Internal(e.into()))
+}
+
+async fn login_response(state: &AppState, user: &User) -> AppResult<Response> {
+    let token = sessions::create(&state.pool, user.id).await?;
+    let cookie = session_cookie(&state.config, &token, SESSION_MAX_AGE_SECS)?;
+    Ok(([(header::SET_COOKIE, cookie)], Json(user.clone())).into_response())
+}
+
+pub async fn config(State(state): State<AppState>) -> Json<Value> {
+    Json(json!({
+        "googleClientId": state.config.google_client_id,
+        "devLogin": state.config.dev_login,
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct GoogleBody {
+    credential: String,
+}
+
+pub async fn google(
+    State(state): State<AppState>,
+    ApiJson(body): ApiJson<GoogleBody>,
+) -> AppResult<Response> {
+    let verifier = state
+        .google
+        .as_ref()
+        .ok_or_else(|| AppError::Validation("Login Google belum diaktifkan".into()))?;
+    let identity = verifier
+        .verify(&body.credential)
+        .await
+        .ok_or(AppError::Unauthorized)?;
+    let mut user = users::find_by_email(&state.pool, &identity.email)
+        .await?
+        .ok_or_else(|| AppError::UnauthorizedMsg(NOT_REGISTERED.into()))?;
+    if user.name.is_none() {
+        if let Some(name) = identity.name {
+            users::fill_name(&state.pool, user.id, &name).await?;
+            user.name = Some(name);
+        }
+    }
+    login_response(&state, &user).await
+}
+
+#[derive(Deserialize)]
+pub struct DevLoginBody {
+    email: String,
+}
+
+/// Only routed when `DEV_LOGIN=true`.
+pub async fn dev_login(
+    State(state): State<AppState>,
+    ApiJson(body): ApiJson<DevLoginBody>,
+) -> AppResult<Response> {
+    let user = users::find_by_email(&state.pool, &body.email)
+        .await?
+        .ok_or_else(|| AppError::UnauthorizedMsg(NOT_REGISTERED.into()))?;
+    login_response(&state, &user).await
+}
+
+pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> AppResult<Response> {
+    if let Some(token) = cookie_value(&headers, SESSION_COOKIE) {
+        sessions::delete(&state.pool, &token).await?;
+    }
+    let cookie = session_cookie(&state.config, "", 0)?;
+    Ok((StatusCode::NO_CONTENT, [(header::SET_COOKIE, cookie)]).into_response())
+}
+
+pub async fn me(CurrentUser(user): CurrentUser) -> Json<User> {
+    Json(user)
+}

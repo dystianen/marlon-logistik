@@ -45,6 +45,26 @@ impl TestApp {
         }
     }
 
+    /// Ensures a user with `email` exists, signs in via dev-login and returns the
+    /// `Cookie` header value.
+    pub async fn login(&self, email: &str) -> String {
+        sqlx::query("INSERT INTO users (email) VALUES ($1) ON CONFLICT DO NOTHING")
+            .bind(email)
+            .execute(&self.pool)
+            .await
+            .expect("insert user");
+        let (status, headers, body) = self
+            .request_full(
+                Method::POST,
+                "/api/auth/dev-login",
+                Some(serde_json::json!({ "email": email })),
+                None,
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "dev-login failed: {body}");
+        session_cookie(&headers).expect("session cookie")
+    }
+
     pub fn set_now(&self, t: DateTime<Utc>) {
         *self.now.lock().unwrap_or_else(|e| e.into_inner()) = t;
     }
@@ -111,4 +131,15 @@ impl TestApp {
             .to_vec();
         (status, headers, bytes)
     }
+}
+
+/// `armada_session=<token>` from a `Set-Cookie` header.
+pub fn session_cookie(headers: &HeaderMap) -> Option<String> {
+    headers
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .find(|v| v.starts_with("armada_session="))
+        .and_then(|v| v.split(';').next())
+        .map(str::to_string)
 }

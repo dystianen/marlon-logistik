@@ -54,7 +54,10 @@ where
     async fn from_request(req: Request, state: &S) -> AppResult<Self> {
         match axum::Json::<T>::from_request(req, state).await {
             Ok(axum::Json(v)) => Ok(ApiJson(v)),
-            Err(rej) => Err(AppError::Validation(format!("Data tidak valid: {}", rej.body_text()))),
+            Err(rej) => Err(AppError::Validation(format!(
+                "Data tidak valid: {}",
+                rej.body_text()
+            ))),
         }
     }
 }
@@ -73,6 +76,29 @@ where
         match Query::<T>::from_request_parts(parts, state).await {
             Ok(Query(v)) => Ok(ApiQuery(v)),
             Err(_) => Err(AppError::Validation("Parameter tidak valid".to_string())),
+        }
+    }
+}
+
+/// The signed-in user, from the session cookie. Missing or invalid → 401.
+pub struct CurrentUser(pub crate::domain::users::User);
+
+impl axum::extract::FromRequestParts<crate::state::AppState> for CurrentUser {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &crate::state::AppState,
+    ) -> AppResult<Self> {
+        use crate::domain::{sessions, users};
+        let token = cookie_value(&parts.headers, SESSION_COOKIE).ok_or(AppError::Unauthorized)?;
+        let user_id = sessions::user_for_token(&state.pool, &token)
+            .await?
+            .ok_or(AppError::Unauthorized)?;
+        match users::get(&state.pool, user_id).await {
+            Ok(u) => Ok(CurrentUser(u)),
+            Err(AppError::NotFound) => Err(AppError::Unauthorized),
+            Err(e) => Err(e),
         }
     }
 }

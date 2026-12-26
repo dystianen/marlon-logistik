@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use anyhow::Context;
-use armada::{build_app, config::Config, google, state::AppState};
+use armada::{build_app, config::Config, domain::users, google, state::AppState};
 use sqlx::postgres::PgPoolOptions;
 
 #[tokio::main]
@@ -19,12 +19,22 @@ async fn main() -> anyhow::Result<()> {
         .connect(&config.database_url)
         .await
         .context("connect to database")?;
-    sqlx::migrate!().run(&pool).await.context("run migrations")?;
+    sqlx::migrate!()
+        .run(&pool)
+        .await
+        .context("run migrations")?;
+    let seeded = users::seed_initial(&pool, &config.initial_user_emails)
+        .await
+        .map_err(|e| anyhow::anyhow!("seed initial users: {e:?}"))?;
+    if seeded > 0 {
+        tracing::info!(users = seeded, "seeded initial users");
+    }
     std::fs::create_dir_all(&config.upload_dir).context("create upload dir")?;
 
-    let google = config.google_client_id.as_deref().map(|id| {
-        Arc::new(google::HttpGoogleVerifier::new(id)) as Arc<dyn google::GoogleVerifier>
-    });
+    let google = config
+        .google_client_id
+        .as_deref()
+        .map(|id| Arc::new(google::HttpGoogleVerifier::new(id)) as Arc<dyn google::GoogleVerifier>);
     tracing::info!(enabled = google.is_some(), "google sign-in");
     let bind_addr = config.bind_addr.clone();
     let state = AppState {
