@@ -82,6 +82,11 @@
   box-shadow: 0 10px 30px -14px rgb(20 48 47 / 0.25);
 }
 
+/* Floating bars that sit just above the floating bottom nav (which respects the iPhone home indicator). */
+@utility above-nav {
+  bottom: calc(max(env(safe-area-inset-bottom), 12px) + 76px);
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

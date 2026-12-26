@@ -171,7 +171,7 @@ async function submit() {
     </section>
 
     <div
-      class="glass fixed inset-x-3 bottom-[88px] z-30 flex gap-2 rounded-2xl p-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
+      class="glass above-nav fixed inset-x-3 z-30 flex gap-2 rounded-2xl p-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
     >
       <AppButton type="submit" form="receipt-form" size="lg" block :loading="busy">
         {{ receipt ? 'Simpan' : 'Simpan penerimaan' }}

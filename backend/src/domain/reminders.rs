@@ -47,10 +47,15 @@ pub fn format_date_id(d: NaiveDate) -> String {
 /// Returns the notifications actually created (for push delivery).
 pub async fn check(pool: &PgPool, today: NaiveDate) -> AppResult<Vec<Notification>> {
     let mut conn = pool.acquire().await?;
-    sqlx::query("DELETE FROM notifications WHERE created_at < now() - make_interval(days => $1)")
-        .bind(KEEP_DAYS)
-        .execute(&mut *conn)
-        .await?;
+    // Keyed reminders stay: their key is what stops an unresolved overdue tax or
+    // stuck DO from being sent again.
+    sqlx::query(
+        "DELETE FROM notifications WHERE dedupe_key IS NULL \
+         AND created_at < now() - make_interval(days => $1)",
+    )
+    .bind(KEEP_DAYS)
+    .execute(&mut *conn)
+    .await?;
     let users = notifications::all_users_except(&mut conn, None).await?;
     let mut due: Vec<NewNotification> = vec![];
 

@@ -36,7 +36,7 @@ pub async fn subscribe(
     ApiJson(body): ApiJson<SubscribeBody>,
 ) -> AppResult<StatusCode> {
     let endpoint = required(&body.endpoint, "Endpoint wajib diisi")?;
-    if !endpoint.starts_with("https://") {
+    if !is_push_service(&endpoint) {
         return Err(crate::error::validation("Endpoint push tidak valid"));
     }
     sqlx::query(
@@ -71,4 +71,28 @@ pub async fn unsubscribe(
         .execute(&state.pool)
         .await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Hosts of the browser vendors' push services. Anything else is refused so the
+/// server never posts to arbitrary (e.g. internal) addresses.
+const EXACT_HOSTS: [&str; 2] = ["fcm.googleapis.com", "web.push.apple.com"];
+const HOST_SUFFIXES: [&str; 3] = [
+    ".push.services.mozilla.com",
+    ".notify.windows.com",
+    ".push.apple.com",
+];
+
+fn is_push_service(endpoint: &str) -> bool {
+    let Some(rest) = endpoint.strip_prefix("https://") else {
+        return false;
+    };
+    let host = rest
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if host.contains(['@', ':']) {
+        return false;
+    }
+    EXACT_HOSTS.contains(&host.as_str()) || HOST_SUFFIXES.iter().any(|s| host.ends_with(s))
 }

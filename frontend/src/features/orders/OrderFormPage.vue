@@ -193,7 +193,7 @@ async function submit() {
         </p>
       </div>
       <div
-        class="glass fixed inset-x-3 bottom-[88px] z-30 rounded-2xl p-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
+        class="glass above-nav fixed inset-x-3 z-30 rounded-2xl p-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
       >
         <AppButton type="submit" size="lg" block :loading="busy">
           {{ editing ? 'Simpan perubahan' : 'Simpan DO' }}

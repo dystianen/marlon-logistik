@@ -216,3 +216,27 @@ async fn prunes_older_than_90_days(pool: PgPool) {
         .unwrap();
     assert_eq!(n, 0);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn old_reminder_is_not_resent_after_prune(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let c = app.login("a@x.id").await;
+    let v = make_vehicle(&app, &c, "B 1").await;
+    tax(&app, &c, v, "2026-09-01", None).await;
+    assert_eq!(
+        reminders::check(&app.pool, d("2026-12-15"))
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    sqlx::query("UPDATE notifications SET created_at = now() - interval '91 days'")
+        .execute(&app.pool)
+        .await
+        .unwrap();
+    let again = reminders::check(&app.pool, d("2026-12-15")).await.unwrap();
+    assert!(
+        again.is_empty(),
+        "still-overdue tax must not be notified again"
+    );
+}

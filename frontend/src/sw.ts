@@ -5,6 +5,7 @@ import {
   precacheAndRoute,
 } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { openTarget } from './swOpen'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -48,16 +49,5 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const url = (event.notification.data as { url?: string } | undefined)?.url ?? '/'
-  event.waitUntil(
-    (async () => {
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      const open = windows[0]
-      if (open) {
-        await open.focus()
-        await open.navigate(url)
-      } else {
-        await self.clients.openWindow(url)
-      }
-    })(),
-  )
+  event.waitUntil(openTarget(self.clients, url))
 })
