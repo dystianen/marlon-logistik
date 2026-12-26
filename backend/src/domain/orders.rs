@@ -59,9 +59,11 @@ const STATUS_SQL: &str = "CASE WHEN ov.stored_status = 'batal' THEN 'batal' \
      ELSE ov.stored_status END";
 
 /// Per-order figures that come from receipts and payments.
-const SUMMARY_COLS: &str = "0::bigint AS unloading_fee, false AS has_receipt, \
-     0::bigint AS paid, false AS has_shortage";
-const SUMMARY_JOINS: &str = "";
+const SUMMARY_COLS: &str = "COALESCE(r.unloading_fee, 0) AS unloading_fee, \
+     (r.id IS NOT NULL) AS has_receipt, 0::bigint AS paid, \
+     COALESCE(EXISTS (SELECT 1 FROM receipt_items ri JOIN do_items di ON di.id = ri.do_item_id \
+       WHERE ri.receipt_id = r.id AND ri.qty_received < di.qty), false) AS has_shortage";
+const SUMMARY_JOINS: &str = "LEFT JOIN receipts r ON r.do_id = o.id";
 
 fn base_sql() -> String {
     format!(
@@ -304,6 +306,15 @@ pub struct OrderInput {
 /// Validates a quantity: up to 10 integer digits, up to 2 decimals, greater than zero.
 /// Accepts a decimal comma. Returns the normalized text (`"12.5"`).
 pub fn parse_qty(v: &Value) -> AppResult<String> {
+    parse_qty_inner(v, false)
+}
+
+/// Like [`parse_qty`] but zero is allowed (nothing received).
+pub fn parse_qty_allow_zero(v: &Value) -> AppResult<String> {
+    parse_qty_inner(v, true)
+}
+
+fn parse_qty_inner(v: &Value, allow_zero: bool) -> AppResult<String> {
     let raw = match v {
         Value::String(s) => s.trim().replace(',', "."),
         Value::Number(n) => n.to_string(),
@@ -318,7 +329,7 @@ pub fn parse_qty(v: &Value) -> AppResult<String> {
     if raw.contains('.') && frac.is_empty() {
         return Err(bad());
     }
-    if raw.chars().all(|c| c == '0' || c == '.') {
+    if !allow_zero && raw.chars().all(|c| c == '0' || c == '.') {
         return Err(bad());
     }
     Ok(raw)
@@ -619,8 +630,16 @@ pub async fn cancel(
 
 /// Reasons an order cannot be cancelled (receipt or payments already recorded).
 async fn cancel_blockers(conn: &mut PgConnection, id: i64) -> AppResult<Vec<&'static str>> {
-    let _ = (conn, id);
-    Ok(vec![])
+    let has_receipt: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM receipts WHERE do_id = $1)")
+            .bind(id)
+            .fetch_one(&mut *conn)
+            .await?;
+    let mut out = vec![];
+    if has_receipt {
+        out.push("sudah ada penerimaan");
+    }
+    Ok(out)
 }
 
 pub async fn delete(conn: &mut PgConnection, id: i64) -> AppResult<OrderView> {

@@ -1,0 +1,152 @@
+use axum::{
+    body::Bytes,
+    extract::{Path, State},
+    http::{header, HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+    Json,
+};
+
+use super::extract::{ApiJson, CurrentUser};
+use crate::{
+    domain::{
+        audit::{record, snapshot},
+        orders,
+        photos::{self, Photo},
+        receipts::{self, ReceiptInput, ReceiptView},
+    },
+    error::{AppError, AppResult},
+    state::AppState,
+};
+
+pub async fn get(
+    _: CurrentUser,
+    State(state): State<AppState>,
+    Path(do_id): Path<i64>,
+) -> AppResult<Json<ReceiptView>> {
+    let mut conn = state.pool.acquire().await?;
+    Ok(Json(
+        receipts::find(&mut conn, do_id)
+            .await?
+            .ok_or(AppError::NotFound)?,
+    ))
+}
+
+pub async fn put(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(do_id): Path<i64>,
+    ApiJson(input): ApiJson<ReceiptInput>,
+) -> AppResult<Json<ReceiptView>> {
+    let mut tx = state.pool.begin().await?;
+    orders::get(&mut tx, do_id).await?;
+    let before = receipts::find(&mut tx, do_id).await?;
+    let r = receipts::put(&mut tx, me.id, do_id, input).await?;
+    let action = if before.is_some() { "update" } else { "create" };
+    let before = before.map(|b| snapshot(&b)).transpose()?;
+    record(
+        &mut tx,
+        me.id,
+        "receipt",
+        r.id,
+        action,
+        before,
+        Some(snapshot(&r)?),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(r))
+}
+
+pub async fn delete(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(do_id): Path<i64>,
+) -> AppResult<StatusCode> {
+    let mut tx = state.pool.begin().await?;
+    let (r, files) = receipts::delete(&mut tx, do_id).await?;
+    record(
+        &mut tx,
+        me.id,
+        "receipt",
+        r.id,
+        "delete",
+        Some(snapshot(&r)?),
+        None,
+    )
+    .await?;
+    tx.commit().await?;
+    photos::remove_files(&state.config.upload_dir, &files).await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn upload_photo(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(do_id): Path<i64>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> AppResult<(StatusCode, Json<Photo>)> {
+    let ct = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let mut tx = state.pool.begin().await?;
+    let p = photos::save(&mut tx, &state.config.upload_dir, me.id, do_id, ct, &body).await?;
+    record(
+        &mut tx,
+        me.id,
+        "receipt_photo",
+        p.id,
+        "create",
+        None,
+        Some(snapshot(&p)?),
+    )
+    .await?;
+    if let Err(e) = tx.commit().await {
+        photos::remove_files(&state.config.upload_dir, std::slice::from_ref(&p.file_name)).await;
+        return Err(e.into());
+    }
+    Ok((StatusCode::CREATED, Json(p)))
+}
+
+pub async fn get_photo(
+    _: CurrentUser,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> AppResult<Response> {
+    let mut conn = state.pool.acquire().await?;
+    let p = photos::get(&mut conn, id).await?;
+    let bytes = tokio::fs::read(state.config.upload_dir.join(&p.file_name))
+        .await
+        .map_err(|_| AppError::NotFound)?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, p.content_type),
+            (header::CACHE_CONTROL, "private, max-age=86400".to_string()),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
+pub async fn delete_photo(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> AppResult<StatusCode> {
+    let mut tx = state.pool.begin().await?;
+    let p = photos::delete(&mut tx, id).await?;
+    record(
+        &mut tx,
+        me.id,
+        "receipt_photo",
+        id,
+        "delete",
+        Some(snapshot(&p)?),
+        None,
+    )
+    .await?;
+    tx.commit().await?;
+    photos::remove_files(&state.config.upload_dir, std::slice::from_ref(&p.file_name)).await;
+    Ok(StatusCode::NO_CONTENT)
+}

@@ -11,6 +11,7 @@ use crate::{
     domain::{
         audit::{record, snapshot},
         orders::{self, Created, OrderFilter, OrderInput, OrderView},
+        photos,
     },
     error::AppResult,
     state::AppState,
@@ -160,6 +161,7 @@ pub async fn delete(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    let files = photos::files_for_order(&mut tx, id).await?;
     let o = orders::delete(&mut tx, id).await?;
     record(
         &mut tx,
@@ -172,5 +174,6 @@ pub async fn delete(
     )
     .await?;
     tx.commit().await?;
+    photos::remove_files(&state.config.upload_dir, &files).await;
     Ok(StatusCode::NO_CONTENT)
 }

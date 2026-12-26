@@ -2,6 +2,8 @@ pub mod audit;
 pub mod customers;
 pub mod maintenances;
 pub mod orders;
+pub mod photos;
+pub mod receipts;
 pub mod sessions;
 pub mod taxes;
 pub mod users;

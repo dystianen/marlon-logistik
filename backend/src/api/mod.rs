@@ -1,4 +1,5 @@
 use axum::{
+    extract::DefaultBodyLimit,
     middleware,
     routing::{delete, get, patch, post},
     Router,
@@ -10,6 +11,7 @@ pub mod auth;
 pub mod customers;
 pub mod extract;
 pub mod orders;
+pub mod receipts;
 pub mod users;
 pub mod vehicles;
 
@@ -56,10 +58,27 @@ pub fn router(state: &AppState) -> Router<AppState> {
                 .delete(orders::delete),
         )
         .route("/orders/{id}/depart", post(orders::depart))
-        .route("/orders/{id}/cancel", post(orders::cancel));
+        .route("/orders/{id}/cancel", post(orders::cancel))
+        .route(
+            "/orders/{id}/receipt",
+            get(receipts::get)
+                .put(receipts::put)
+                .delete(receipts::delete),
+        )
+        .route(
+            "/photos/{id}",
+            get(receipts::get_photo).delete(receipts::delete_photo),
+        );
     if state.config.dev_login {
         router = router.route("/auth/dev-login", post(auth::dev_login));
     }
     // route_layer: unmatched paths stay a plain 404 instead of hitting the 415 check.
-    router.route_layer(middleware::from_fn(extract::json_only))
+    let json_routes = router.route_layer(middleware::from_fn(extract::json_only));
+    // Raw image body; one byte over the limit so the handler can answer with its own 413.
+    let uploads = Router::new().route(
+        "/orders/{id}/receipt/photos",
+        post(receipts::upload_photo)
+            .layer(DefaultBodyLimit::max(crate::domain::photos::MAX_BYTES + 1)),
+    );
+    json_routes.merge(uploads)
 }
