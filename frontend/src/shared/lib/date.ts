@@ -64,9 +64,9 @@ export function shiftMonth(month: string, delta: number): string {
 }
 
 export interface PeriodParams {
-  month?: string
-  from?: string
-  to?: string
+  month?: string | null
+  from?: string | null
+  to?: string | null
 }
 
 /** Query string for report endpoints. */

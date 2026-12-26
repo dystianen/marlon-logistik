@@ -1,43 +1,121 @@
 <script setup lang="ts">
-import { FileText, Plus, Search, TriangleAlert } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { FileText, Plus, TriangleAlert } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useCustomers } from '@/features/customers/api'
+import { useVehicles } from '@/features/vehicles/api'
+import { api, withQuery } from '@/shared/api/client'
 import type { DoStatus, OrderView } from '@/shared/api/types'
-import { formatDate, monthParam, monthRange } from '@/shared/lib/date'
+import { formatDate, monthParam, periodLabel } from '@/shared/lib/date'
+import {
+  activeOrderFilters,
+  type OrderFilterKey,
+  type OrderFilterState,
+  orderApiParams,
+  orderQuery,
+  parseOrderQuery,
+} from '@/shared/lib/filters'
 import { formatRupiah } from '@/shared/lib/rupiah'
 import { paymentLabel, paymentTone, statusLabel, statusTone } from '@/shared/lib/status'
+import { useInfiniteList } from '@/shared/lib/useInfiniteList'
 import AppButton from '@/shared/ui/AppButton.vue'
+import AppSelect from '@/shared/ui/AppSelect.vue'
+import AppSwitch from '@/shared/ui/AppSwitch.vue'
+import ChoiceChips from '@/shared/ui/ChoiceChips.vue'
 import DataTable, { type Column } from '@/shared/ui/DataTable.vue'
 import EmptyState from '@/shared/ui/EmptyState.vue'
-import { inputClass } from '@/shared/ui/inputClass'
-import MonthPicker from '@/shared/ui/MonthPicker.vue'
+import FilterBar from '@/shared/ui/FilterBar.vue'
+import FilterSheet from '@/shared/ui/FilterSheet.vue'
+import InfiniteSentinel from '@/shared/ui/InfiniteSentinel.vue'
 import PageHeader from '@/shared/ui/PageHeader.vue'
+import PeriodField from '@/shared/ui/PeriodField.vue'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
-import { useOrders } from './api'
 
+interface OrderPage {
+  items: OrderView[]
+  nextCursor: string | null
+  summary: { count: number; profit: number }
+}
+
+const route = useRoute()
 const router = useRouter()
-const month = ref<string | null>(monthParam(new Date()))
-const chip = ref<DoStatus | 'all' | 'shortage'>('all')
-const q = ref('')
+const thisMonth = monthParam(new Date())
 
-const range = computed(() => (month.value ? monthRange(month.value) : { from: null, to: null }))
+/** Filters live in the URL, so going back from a DO keeps them. */
+const state = computed(() => parseOrderQuery(route.query, thisMonth))
+function setState(s: OrderFilterState) {
+  void router.replace({ query: orderQuery(s, thisMonth) })
+}
 
-const { data, isPending } = useOrders(() => ({
-  ...range.value,
-  status: chip.value === 'all' || chip.value === 'shortage' ? null : chip.value,
-  shortage: chip.value === 'shortage' ? true : null,
-  q: q.value.trim() || null,
+const search = ref(state.value.q)
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(search, (q) => {
+  clearTimeout(timer)
+  timer = setTimeout(() => setState({ ...state.value, q }), 300)
+})
+
+const { data: vehicles } = useVehicles()
+const { data: customers } = useCustomers()
+
+const list = useInfiniteList<OrderView, OrderPage>(
+  () => ['orders', 'page', orderApiParams(state.value)],
+  (cursor) =>
+    api<OrderPage>(
+      'GET',
+      withQuery('/orders/page', { ...orderApiParams(state.value), limit: 30, cursor }),
+    ),
+)
+const summary = computed(() => list.firstPage.value?.summary)
+
+const STATUS_OPTIONS: { value: DoStatus; label: string }[] = (
+  ['dibuat', 'berangkat', 'diterima', 'lunas', 'batal'] as DoStatus[]
+).map((s) => ({ value: s, label: statusLabel(s) }))
+
+const sheetOpen = ref(false)
+const defaults = computed<OrderFilterState>(() => ({
+  q: state.value.q,
+  month: thisMonth,
+  from: null,
+  to: null,
+  status: null,
+  vehicleId: null,
+  customerId: null,
+  shortage: false,
 }))
 
-const chips: { value: DoStatus | 'all' | 'shortage'; label: string }[] = [
-  { value: 'all', label: 'Semua' },
-  { value: 'dibuat', label: 'Dibuat' },
-  { value: 'berangkat', label: 'Berangkat' },
-  { value: 'diterima', label: 'Diterima' },
-  { value: 'lunas', label: 'Lunas' },
-  { value: 'batal', label: 'Batal' },
-  { value: 'shortage', label: 'Ada selisih' },
-]
+const chips = computed(() =>
+  activeOrderFilters(state.value).map(({ key }) => ({ key, label: chipLabel(key) })),
+)
+function chipLabel(key: OrderFilterKey): string {
+  const s = state.value
+  if (key === 'status' && s.status) return statusLabel(s.status)
+  if (key === 'vehicleId') return vehicles.value?.find((v) => v.id === s.vehicleId)?.plate ?? 'Truk'
+  if (key === 'customerId')
+    return customers.value?.find((c) => c.id === s.customerId)?.name ?? 'Customer'
+  return 'Ada selisih'
+}
+function removeChip(key: string) {
+  const s = { ...state.value }
+  if (key === 'status') s.status = null
+  if (key === 'vehicleId') s.vehicleId = null
+  if (key === 'customerId') s.customerId = null
+  if (key === 'shortage') s.shortage = false
+  setState(s)
+}
+const periodText = computed(() =>
+  state.value.month || (state.value.from && state.value.to)
+    ? periodLabel(state.value)
+    : 'Semua waktu',
+)
+
+const vehicleOptions = computed(() => [
+  { value: null as number | null, label: 'Semua truk' },
+  ...(vehicles.value ?? []).map((v) => ({ value: v.id as number | null, label: v.plate })),
+])
+const customerOptions = computed(() => [
+  { value: null as number | null, label: 'Semua customer' },
+  ...(customers.value ?? []).map((c) => ({ value: c.id as number | null, label: c.name })),
+])
 
 const columns: Column<OrderView>[] = [
   { key: 'number', label: 'No. DO' },
@@ -50,9 +128,9 @@ const columns: Column<OrderView>[] = [
   { key: 'paymentStatus', label: 'Bayar' },
 ]
 
-const total = computed(() =>
-  (data.value ?? []).filter((o) => o.status !== 'batal').reduce((s, o) => s + o.profit, 0),
-)
+function loadMore() {
+  if (list.hasNextPage.value && !list.isFetchingNextPage.value) void list.fetchNextPage()
+}
 </script>
 
 <template>
@@ -62,56 +140,53 @@ const total = computed(() =>
     </template>
   </PageHeader>
 
-  <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
-    <MonthPicker v-model="month" allow-all />
-    <div class="relative flex-1">
-      <Search
-        class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
-      />
-      <input
-        v-model="q"
-        type="search"
-        :class="[inputClass, 'h-10 rounded-full pl-10']"
-        placeholder="Cari nomor DO atau customer"
-      />
+  <FilterBar
+    v-model:search="search"
+    search-placeholder="Cari nomor DO atau customer"
+    :count="chips.length"
+    :period="periodText"
+    :chips="chips"
+    @open="sheetOpen = true"
+    @remove="removeChip"
+  />
+
+  <FilterSheet
+    v-model:open="sheetOpen"
+    title="Filter DO"
+    :value="state"
+    :defaults="defaults"
+    @apply="setState"
+  >
+    <template #default="{ draft }">
+      <PeriodField :model-value="draft" @update:model-value="(p) => Object.assign(draft, p)" />
+      <ChoiceChips v-model="draft.status" label="Status" :options="STATUS_OPTIONS" />
+      <AppSelect v-model="draft.vehicleId" label="Truk" :options="vehicleOptions" />
+      <AppSelect v-model="draft.customerId" label="Customer" :options="customerOptions" />
+      <AppSwitch v-model="draft.shortage" label="Hanya yang ada selisih barang" />
+    </template>
+  </FilterSheet>
+
+  <div v-if="list.isPending.value" class="card overflow-hidden">
+    <div v-for="i in 6" :key="i" class="flex items-center gap-3 border-b border-line/70 px-4 py-4">
+      <div class="skeleton h-4 w-24 rounded" />
+      <div class="skeleton h-3 flex-1 rounded" />
+      <div class="skeleton h-5 w-16 rounded-full" />
     </div>
   </div>
-  <div class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-    <button
-      v-for="c in chips"
-      :key="c.value"
-      type="button"
-      class="h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition"
-      :class="
-        chip === c.value
-          ? 'bg-primary-900 text-white'
-          : 'bg-surface text-ink/70 shadow-[var(--shadow-card)]'
-      "
-      @click="chip = c.value"
-    >
-      {{ c.label }}
-    </button>
-  </div>
-
-  <div v-if="isPending" class="card h-64 animate-pulse" />
-  <div v-else-if="!data?.length" class="card">
-    <EmptyState
-      :icon="FileText"
-      title="Belum ada DO"
-      text="DO yang cocok dengan filter akan muncul di sini."
-    >
+  <div v-else-if="!list.items.value.length" class="card reveal">
+    <EmptyState :icon="FileText" title="Tidak ada DO" text="Coba ubah filter atau periode.">
       <AppButton @click="router.push('/orders/new')"><Plus class="size-4" />Buat DO</AppButton>
     </EmptyState>
   </div>
   <template v-else>
-    <p class="mb-2 text-sm text-muted">
-      {{ data.length }} DO · laba
-      <span class="tabular font-semibold text-ink">{{ formatRupiah(total) }}</span>
+    <p class="reveal mb-2 text-sm text-muted">
+      {{ summary?.count ?? 0 }} DO · laba
+      <span class="tabular font-semibold text-ink">{{ formatRupiah(summary?.profit ?? 0) }}</span>
     </p>
-    <div class="card overflow-hidden">
+    <div class="card reveal overflow-hidden">
       <DataTable
         :columns="columns"
-        :rows="data"
+        :rows="list.items.value"
         :row-key="(o) => o.id"
         @select="(o) => router.push(`/orders/${o.id}`)"
       >
@@ -130,7 +205,7 @@ const total = computed(() =>
           />
         </template>
         <template #card="{ row }">
-          <RouterLink :to="`/orders/${row.id}`" class="flex items-center gap-3 px-4 py-3.5">
+          <RouterLink :to="`/orders/${row.id}`" class="press flex items-center gap-3 px-4 py-3.5">
             <div class="min-w-0 flex-1">
               <p class="flex items-center gap-1.5 font-semibold">
                 {{ row.number }}
@@ -147,5 +222,10 @@ const total = computed(() =>
         </template>
       </DataTable>
     </div>
+    <InfiniteSentinel
+      :loading="list.isFetchingNextPage.value"
+      :done="!list.hasNextPage.value"
+      @visible="loadMore"
+    />
   </template>
 </template>
