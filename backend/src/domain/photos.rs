@@ -1,10 +1,9 @@
-use std::path::Path;
-
 use serde::Serialize;
 use sqlx::PgConnection;
 
 use crate::{
     error::{validation, AppError, AppResult},
+    storage::Storage,
     util::random_token,
 };
 
@@ -43,10 +42,10 @@ pub fn extension_for(content_type: &str) -> AppResult<&'static str> {
         })
 }
 
-/// Writes the file and its row. On a DB error the file is removed again.
+/// Stores the file and writes its row. On a DB error the file is removed again.
 pub async fn save(
     conn: &mut PgConnection,
-    upload_dir: &Path,
+    storage: &dyn Storage,
     user: i64,
     do_id: i64,
     content_type: &str,
@@ -67,28 +66,22 @@ pub async fn save(
         .await?
         .ok_or_else(|| validation("Catat penerimaan dulu sebelum menambah foto"))?;
     let file_name = format!("receipts/{receipt_id}/{}.{ext}", random_token());
-    let full = upload_dir.join(&file_name);
-    if let Some(dir) = full.parent() {
-        tokio::fs::create_dir_all(dir)
-            .await
-            .map_err(|e| AppError::Internal(e.into()))?;
-    }
-    tokio::fs::write(&full, bytes)
+    let stored_type = ALLOWED
+        .iter()
+        .find(|(_, e)| *e == ext)
+        .map(|(ct, _)| *ct)
+        .unwrap_or("image/jpeg");
+    storage
+        .put(&file_name, stored_type, bytes)
         .await
-        .map_err(|e| AppError::Internal(e.into()))?;
+        .map_err(AppError::Internal)?;
     let res: Result<Photo, sqlx::Error> = sqlx::query_as(
         "INSERT INTO receipt_photos (receipt_id, file_name, content_type, size, created_by) \
          VALUES ($1, $2, $3, $4, $5) RETURNING id, receipt_id, file_name, content_type, size",
     )
     .bind(receipt_id)
     .bind(&file_name)
-    .bind(
-        ALLOWED
-            .iter()
-            .find(|(_, e)| *e == ext)
-            .map(|(ct, _)| *ct)
-            .unwrap_or("image/jpeg"),
-    )
+    .bind(stored_type)
     .bind(bytes.len() as i32)
     .bind(user)
     .fetch_one(conn)
@@ -96,7 +89,7 @@ pub async fn save(
     match res {
         Ok(p) => Ok(p),
         Err(e) => {
-            let _ = tokio::fs::remove_file(&full).await;
+            remove_files(storage, std::slice::from_ref(&file_name)).await;
             Err(e.into())
         }
     }
@@ -121,7 +114,7 @@ pub async fn delete(conn: &mut PgConnection, id: i64) -> AppResult<Photo> {
     .ok_or(AppError::NotFound)
 }
 
-/// Photo files of order `do_id` (relative to the upload dir).
+/// Storage keys of the photo files of order `do_id`.
 pub async fn files_for_order(conn: &mut PgConnection, do_id: i64) -> AppResult<Vec<String>> {
     Ok(sqlx::query_scalar(
         "SELECT p.file_name FROM receipt_photos p JOIN receipts r ON r.id = p.receipt_id WHERE r.do_id = $1",
@@ -131,15 +124,11 @@ pub async fn files_for_order(conn: &mut PgConnection, do_id: i64) -> AppResult<V
     .await?)
 }
 
-/// Best-effort removal of files after their rows are gone (also removes empty folders).
-pub async fn remove_files(upload_dir: &Path, files: &[String]) {
+/// Best-effort removal of files after their rows are gone.
+pub async fn remove_files(storage: &dyn Storage, files: &[String]) {
     for f in files {
-        let full = upload_dir.join(f);
-        if let Err(e) = tokio::fs::remove_file(&full).await {
+        if let Err(e) = storage.delete(f).await {
             tracing::warn!(file = %f, error = %e, "could not remove photo file");
-        }
-        if let Some(dir) = full.parent() {
-            let _ = tokio::fs::remove_dir(dir).await;
         }
     }
 }

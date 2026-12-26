@@ -23,7 +23,7 @@ Status DO: `dibuat → berangkat → diterima → lunas`, ditambah `batal`. Stat
 ## Stack (mengikuti `~/Dev/cash-tracker`)
 - **Backend** (`backend/`): Rust, axum 0.8, sqlx 0.8 (Postgres 16), migrasi otomatis saat start, REST `/api/*`, cookie session, login Google (verifikasi ID token).
 - **Frontend** (`frontend/`): Vue 3 + Vite + TypeScript, @tanstack/vue-query, pinia, vue-router, lucide-vue-next. PWA.
-- **Produksi**: Podman compose (`db`, `backend`, `web` = Caddy + SPA statis) dengan volume `uploads` untuk foto surat jalan.
+- **Produksi**: Podman compose (`db`, `backend`, `web` = Caddy + SPA statis) Foto surat jalan di bucket **Cloudflare R2** private (S3 API, `backend/src/storage.rs`), dengan fallback folder lokal `UPLOAD_DIR` untuk dev dan test.
 - Saat butuh pola (auth, error, config, layout, komponen UI), **lihat cash-tracker dan salin seperlunya**. Jangan ikut menyalin fitur yang tidak relevan: Telegram, grup, enkripsi, parser, dan i18n.
 
 ## Aturan

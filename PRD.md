@@ -218,10 +218,10 @@ Desain detail layar HP dan desktop diserahkan ke builder, mengikuti arah ini.
 | 3 | Frontend | Vue 3 + Vite + TypeScript + vue-query + pinia + vue-router, ikon lucide |
 | 4 | Login | Google Identity Services (ID token diverifikasi backend), cookie session, daftar email yang diizinkan. Dev login untuk lokal |
 | 5 | Uang | Integer Rupiah (`BIGINT`), tanpa desimal |
-| 6 | Foto | Dikompres di browser (sisi terpanjang ±1600px, JPEG), maks. 10 MB per foto, disimpan di volume disk `uploads`, dan hanya bisa diakses lewat API yang butuh login |
+| 6 | Foto | Dikompres di browser (sisi terpanjang ±1600px, JPEG), maks. 10 MB per foto, disimpan di bucket Cloudflare R2 private (atau volume disk `uploads` kalau R2 tidak dikonfigurasi), dan hanya bisa diakses lewat API yang butuh login |
 | 7 | Hapus data | Data dihapus permanen setelah konfirmasi, dan isinya tetap tersimpan di riwayat perubahan |
-| 8 | Deploy | Podman compose: `db`, `backend`, `web` (Caddy + SPA statis), ditambah volume `uploads` |
-| 9 | Backup | Script `pg_dump` + arsip folder `uploads` |
+| 8 | Deploy | Podman compose: `db`, `backend`, `web` (Caddy + SPA statis), ditambah bucket Cloudflare R2 untuk foto (fallback volume `uploads`) |
+| 9 | Backup | Script `pg_dump` + arsip folder `uploads`; foto di R2 disalin dengan `rclone` |
 | 10 | Bahasa | Bahasa Indonesia saja, tanpa i18n |
 | 11 | Koneksi | **Online saja** (sinyal biasanya ada). PWA bisa di-install, tapi tanpa mode offline atau antrean sinkron |
 | 12 | Server | **Server sendiri**, terpisah dari cash-tracker. Caddy milik Armada memegang port 80/443. Domain dan Google Client ID baru diisi lewat `.env` |

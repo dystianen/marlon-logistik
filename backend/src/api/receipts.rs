@@ -88,7 +88,7 @@ pub async fn delete(
     )
     .await?;
     tx.commit().await?;
-    photos::remove_files(&state.config.upload_dir, &files).await;
+    photos::remove_files(state.storage.as_ref(), &files).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -104,7 +104,7 @@ pub async fn upload_photo(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
     let mut tx = state.pool.begin().await?;
-    let p = photos::save(&mut tx, &state.config.upload_dir, me.id, do_id, ct, &body).await?;
+    let p = photos::save(&mut tx, state.storage.as_ref(), me.id, do_id, ct, &body).await?;
     record(
         &mut tx,
         me.id,
@@ -116,7 +116,7 @@ pub async fn upload_photo(
     )
     .await?;
     if let Err(e) = tx.commit().await {
-        photos::remove_files(&state.config.upload_dir, std::slice::from_ref(&p.file_name)).await;
+        photos::remove_files(state.storage.as_ref(), std::slice::from_ref(&p.file_name)).await;
         return Err(e.into());
     }
     Ok((StatusCode::CREATED, Json(p)))
@@ -129,9 +129,12 @@ pub async fn get_photo(
 ) -> AppResult<Response> {
     let mut conn = state.pool.acquire().await?;
     let p = photos::get(&mut conn, id).await?;
-    let bytes = tokio::fs::read(state.config.upload_dir.join(&p.file_name))
+    let bytes = state
+        .storage
+        .get(&p.file_name)
         .await
-        .map_err(|_| AppError::NotFound)?;
+        .map_err(AppError::Internal)?
+        .ok_or(AppError::NotFound)?;
     Ok((
         [
             (header::CONTENT_TYPE, p.content_type),
@@ -160,6 +163,6 @@ pub async fn delete_photo(
     )
     .await?;
     tx.commit().await?;
-    photos::remove_files(&state.config.upload_dir, std::slice::from_ref(&p.file_name)).await;
+    photos::remove_files(state.storage.as_ref(), std::slice::from_ref(&p.file_name)).await;
     Ok(StatusCode::NO_CONTENT)
 }

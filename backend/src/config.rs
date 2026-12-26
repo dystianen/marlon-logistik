@@ -12,6 +12,11 @@ pub struct Config {
     pub cookie_secure: bool,
     pub dev_login: bool,
     pub upload_dir: PathBuf,
+    /// Cloudflare R2. Photos go to R2 when all four are set, else to `upload_dir`.
+    pub r2_account_id: Option<String>,
+    pub r2_bucket: Option<String>,
+    pub r2_access_key_id: Option<String>,
+    pub r2_secret_access_key: Option<String>,
     /// Web Push (VAPID). Push is off unless all three are set.
     pub vapid_public_key: Option<String>,
     pub vapid_private_key: Option<String>,
@@ -51,6 +56,10 @@ impl Config {
             upload_dir: env_opt("UPLOAD_DIR")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from("./uploads")),
+            r2_account_id: env_opt("R2_ACCOUNT_ID"),
+            r2_bucket: env_opt("R2_BUCKET"),
+            r2_access_key_id: env_opt("R2_ACCESS_KEY_ID"),
+            r2_secret_access_key: env_opt("R2_SECRET_ACCESS_KEY"),
             vapid_public_key: env_opt("VAPID_PUBLIC_KEY"),
             vapid_private_key: env_opt("VAPID_PRIVATE_KEY"),
             vapid_subject: env_opt("VAPID_SUBJECT"),
@@ -66,6 +75,10 @@ impl Config {
             cookie_secure: false,
             dev_login: true,
             upload_dir,
+            r2_account_id: None,
+            r2_bucket: None,
+            r2_access_key_id: None,
+            r2_secret_access_key: None,
             vapid_public_key: None,
             vapid_private_key: None,
             vapid_subject: None,

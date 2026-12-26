@@ -6,6 +6,7 @@ pub mod export;
 pub mod google;
 pub mod push;
 pub mod state;
+pub mod storage;
 pub mod time;
 pub mod util;
 

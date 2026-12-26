@@ -8,6 +8,7 @@ use armada::{
     google,
     push::{HttpPushSender, NoopPushSender, PushSender},
     state::AppState,
+    storage::{LocalStorage, R2Storage, Storage},
 };
 use sqlx::postgres::PgPoolOptions;
 
@@ -36,7 +37,21 @@ async fn main() -> anyhow::Result<()> {
     if seeded > 0 {
         tracing::info!(users = seeded, "seeded initial users");
     }
-    std::fs::create_dir_all(&config.upload_dir).context("create upload dir")?;
+    let storage: Arc<dyn Storage> = match (
+        &config.r2_account_id,
+        &config.r2_bucket,
+        &config.r2_access_key_id,
+        &config.r2_secret_access_key,
+    ) {
+        (Some(account), Some(bucket), Some(key_id), Some(secret)) => {
+            tracing::info!(bucket = %bucket, "photo storage: cloudflare r2");
+            Arc::new(R2Storage::new(account, bucket, key_id, secret)?)
+        }
+        _ => {
+            tracing::info!(dir = %config.upload_dir.display(), "photo storage: local folder");
+            Arc::new(LocalStorage::new(config.upload_dir.clone())?)
+        }
+    };
 
     let google = config
         .google_client_id
@@ -56,6 +71,7 @@ async fn main() -> anyhow::Result<()> {
         config: Arc::new(config),
         google,
         push,
+        storage,
         clock: Arc::new(chrono::Utc::now),
     };
     tokio::spawn(reminder_loop(state.clone()));

@@ -190,6 +190,6 @@ pub async fn delete(
     )
     .await?;
     tx.commit().await?;
-    photos::remove_files(&state.config.upload_dir, &files).await;
+    photos::remove_files(state.storage.as_ref(), &files).await;
     Ok(StatusCode::NO_CONTENT)
 }

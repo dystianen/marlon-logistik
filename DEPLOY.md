@@ -54,6 +54,23 @@ INITIAL_USER_EMAILS=pemilik@gmail.com,admin@gmail.com
 
 Baris `COOKIE_SECURE`, `DEV_LOGIN`, `DATABASE_URL`, `BIND_ADDR`, dan `UPLOAD_DIR` boleh dibiarkan. `compose.yaml` menimpanya dengan nilai produksi (cookie aman, dev-login mati).
 
+Foto surat jalan di Cloudflare R2 (disarankan):
+
+1. Cloudflare dashboard → **R2** → **Create bucket**, misalnya `armada-foto`. Biarkan **private**: jangan aktifkan *Public access* atau *custom domain*. Foto hanya disajikan lewat API yang butuh login.
+2. **R2** → **Manage API tokens** → **Create API token**, izin **Object Read & Write**, dibatasi ke bucket tadi.
+3. Tambahkan ke `.env`:
+
+```sh
+R2_ACCOUNT_ID=<account id, terlihat di halaman R2>
+R2_BUCKET=armada-foto
+R2_ACCESS_KEY_ID=<access key id>
+R2_SECRET_ACCESS_KEY=<secret access key>
+```
+
+Kalau salah satu kosong, foto disimpan di volume `uploads` di VPS. Log backend saat start menyebut mana yang dipakai (`photo storage: cloudflare r2` atau `photo storage: local folder`).
+
+Sudah ada foto di volume `uploads` sebelum pindah ke R2? Nama filenya sama dengan key di bucket, jadi cukup salin isinya sekali, misalnya dengan `rclone copy` dari folder `uploads` ke bucket.
+
 Notifikasi HP (opsional, tapi disarankan):
 
 ```sh
@@ -82,7 +99,7 @@ crontab -e
 0 2 * * * cd ~/armada && ./scripts/backup.sh ~/backups/armada >> ~/backups/backup.log 2>&1
 ```
 
-Script menyimpan 14 backup terbaru (database `.dump` + foto `.tar.gz`). **Salin juga ke luar VPS** secara berkala, misalnya `rsync`/`rclone` ke penyimpanan lain.
+Script menyimpan 14 backup terbaru (database `.dump` + foto `.tar.gz`). Kalau memakai R2, arsip foto akan kosong karena foto ada di bucket. Cloudflare menyimpannya dengan redundansi, tapi untuk salinan cadangan sendiri pakai `rclone sync` dari bucket ke tempat lain. **Salin juga ke luar VPS** secara berkala, misalnya `rsync`/`rclone` ke penyimpanan lain.
 
 Restore:
 
@@ -99,7 +116,7 @@ git pull
 podman compose up -d --build
 ```
 
-Migrasi database berjalan otomatis saat backend start. Data (volume `pgdata`, `uploads`) tidak tersentuh.
+Migrasi database berjalan otomatis saat backend start. Data (volume `pgdata`, `uploads`, dan bucket R2) tidak tersentuh.
 
 ## Pemecahan masalah
 

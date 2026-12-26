@@ -6,7 +6,7 @@ Spesifikasi lengkap ada di [PRD.md](PRD.md). **Panduan deploy ke VPS: [DEPLOY.md
 
 ## Arsitektur
 
-- **Backend** (`backend/`): satu binary Rust (axum) dengan REST API `/api/*`. Database PostgreSQL 16 lewat sqlx, migrasi berjalan otomatis saat start. Foto surat jalan disimpan di folder `UPLOAD_DIR`.
+- **Backend** (`backend/`): satu binary Rust (axum) dengan REST API `/api/*`. Database PostgreSQL 16 lewat sqlx, migrasi berjalan otomatis saat start. Foto surat jalan disimpan di bucket Cloudflare R2 private kalau `R2_*` diisi, atau di folder `UPLOAD_DIR` kalau tidak (dev lokal).
 - **Frontend** (`frontend/`): SPA Vue 3 + Vite + TypeScript + Tailwind, bisa di-install sebagai PWA.
 - **Produksi**: Caddy menyajikan SPA (HTTPS otomatis) dan meneruskan `/api` serta `/healthz` ke backend. Semua berjalan sebagai container Podman (`db`, `backend`, `web`) lewat `compose.yaml`.
 
