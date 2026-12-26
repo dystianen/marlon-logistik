@@ -7,11 +7,11 @@ const { items } = useToast()
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6"
+    class="pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 px-4 lg:top-auto lg:bottom-6"
   >
     <TransitionGroup
       enter-active-class="transition duration-200"
-      enter-from-class="translate-y-2 opacity-0"
+      enter-from-class="-translate-y-2 opacity-0 lg:translate-y-2"
       leave-active-class="transition duration-150"
       leave-to-class="opacity-0"
     >
