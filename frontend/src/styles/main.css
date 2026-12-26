@@ -266,6 +266,43 @@
   .print-only {
     display: block !important;
   }
+  /* Paper is white: everything prints in black, nothing keeps a white-on-color text. */
+  .hero *,
+  .hero {
+    color: #000 !important;
+  }
+  .hero [class*='bg-white'] {
+    background: transparent !important;
+    border: 1px solid #ccc;
+  }
+  /* Tables fit A4: no minimum width, compact type, amounts and plates never split. */
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+  table {
+    min-width: 0 !important;
+    font-size: 9px !important;
+  }
+  th,
+  td {
+    padding: 3px 5px !important;
+  }
+  td.tabular,
+  td .tabular,
+  .tabular,
+  td:first-child {
+    white-space: nowrap;
+  }
+  /* Each report of the "all reports" print starts on a new page. */
+  .print-section {
+    break-before: page;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
   main {
     padding: 0 !important;
     margin: 0 !important;

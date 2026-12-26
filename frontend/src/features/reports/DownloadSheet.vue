@@ -10,8 +10,16 @@ const props = defineProps<{
   /** Query string with the period (`month=…`, `from=…&to=…`, `year=…`). */
   query: string
   printable?: boolean
+  /** Reports home: print every report in one document (the parent prepares it). */
+  printAll?: boolean
 }>()
+const emit = defineEmits<{ 'print-all': [] }>()
 const open = ref(false)
+
+function printEverything() {
+  open.value = false
+  emit('print-all')
+}
 
 function go(href: string) {
   open.value = false
@@ -35,6 +43,22 @@ const excel = (report: string) =>
   </button>
   <Modal v-model="open" title="Unduh laporan">
     <div class="-mx-2 flex flex-col">
+      <button
+        v-if="printAll"
+        type="button"
+        class="press flex items-center gap-3 rounded-2xl px-2 py-3 text-left hover:bg-bg"
+        @click="printEverything"
+      >
+        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-800">
+          <Printer class="size-5" />
+        </span>
+        <span>
+          <span class="block font-semibold">Cetak / Simpan PDF semua laporan</span>
+          <span class="block text-xs text-muted">
+            Ringkasan, laba rugi, per truk, DO, piutang, pengeluaran
+          </span>
+        </span>
+      </button>
       <button
         v-if="printable"
         type="button"

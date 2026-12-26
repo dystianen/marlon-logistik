@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { ProfitLoss, Receivables, Spending, VehicleRow } from '@/shared/api/types'
 import { periodQuery } from '@/shared/lib/date'
 import { marginPercent } from '@/shared/lib/money'
@@ -8,6 +8,7 @@ import { formatRupiah, formatRupiahShort } from '@/shared/lib/rupiah'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import { useReport } from './api'
 import DownloadSheet from './DownloadSheet.vue'
+import PrintAllReports from './PrintAllReports.vue'
 import PrintHeader from './PrintHeader.vue'
 import { REPORTS, type ReportDef } from './registry'
 import ReportPeriodButton from './ReportPeriodButton.vue'
@@ -27,6 +28,21 @@ const spendingTotal = computed(() => {
   const s = spending.value
   return s ? s.maintenance.total + s.taxes.total + s.expenses.total : 0
 })
+
+/** Mounts every report, waits until none is still loading, then opens the print dialog. */
+const printing = ref(false)
+const bundle = ref<HTMLElement | null>(null)
+async function printAll() {
+  printing.value = true
+  await nextTick()
+  const loading = () => bundle.value?.querySelector('.skeleton, .animate-pulse') != null
+  for (let i = 0; i < 80 && loading(); i++) await new Promise((r) => setTimeout(r, 100))
+  await new Promise((r) => setTimeout(r, 150))
+  window.print()
+}
+const done = () => (printing.value = false)
+window.addEventListener('afterprint', done)
+onBeforeUnmount(() => window.removeEventListener('afterprint', done))
 
 function stat(r: ReportDef): string {
   switch (r.slug) {
@@ -49,7 +65,7 @@ function stat(r: ReportDef): string {
 <template>
   <PageHeader title="Laporan" class="no-print">
     <template #actions>
-      <DownloadSheet :report="null" :query="periodQuery(period)" printable />
+      <DownloadSheet :report="null" :query="periodQuery(period)" print-all @print-all="printAll" />
     </template>
   </PageHeader>
   <PrintHeader title="Ringkasan Laporan" :period="label" />
@@ -99,4 +115,8 @@ function stat(r: ReportDef): string {
       </RouterLink>
     </li>
   </ul>
+
+  <div v-if="printing" ref="bundle">
+    <PrintAllReports :period="period" :label="label" />
+  </div>
 </template>
