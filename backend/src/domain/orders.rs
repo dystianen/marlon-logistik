@@ -60,10 +60,11 @@ const STATUS_SQL: &str = "CASE WHEN ov.stored_status = 'batal' THEN 'batal' \
 
 /// Per-order figures that come from receipts and payments.
 const SUMMARY_COLS: &str = "COALESCE(r.unloading_fee, 0) AS unloading_fee, \
-     (r.id IS NOT NULL) AS has_receipt, 0::bigint AS paid, \
+     (r.id IS NOT NULL) AS has_receipt, COALESCE(pay.paid, 0)::bigint AS paid, \
      COALESCE(EXISTS (SELECT 1 FROM receipt_items ri JOIN do_items di ON di.id = ri.do_item_id \
        WHERE ri.receipt_id = r.id AND ri.qty_received < di.qty), false) AS has_shortage";
-const SUMMARY_JOINS: &str = "LEFT JOIN receipts r ON r.do_id = o.id";
+const SUMMARY_JOINS: &str = "LEFT JOIN receipts r ON r.do_id = o.id \
+     LEFT JOIN (SELECT do_id, SUM(amount) AS paid FROM payments GROUP BY do_id) pay ON pay.do_id = o.id";
 
 fn base_sql() -> String {
     format!(
@@ -504,6 +505,12 @@ pub async fn update(
     let price = non_negative(input.price, "Harga")?;
     let departure = non_negative(input.departure_cost, "Modal berangkat")?;
     let loading = non_negative(input.loading_fee, "Jasa muat")?;
+    if price < before.paid {
+        return Err(validation(format!(
+            "Harga tidak boleh lebih kecil dari yang sudah dibayar ({})",
+            crate::util::format_rupiah(before.paid)
+        )));
+    }
     if input.vehicle_id != before.vehicle.id {
         check_vehicle_active(conn, input.vehicle_id).await?;
     }
@@ -635,9 +642,17 @@ async fn cancel_blockers(conn: &mut PgConnection, id: i64) -> AppResult<Vec<&'st
             .bind(id)
             .fetch_one(&mut *conn)
             .await?;
+    let has_payment: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM payments WHERE do_id = $1)")
+            .bind(id)
+            .fetch_one(&mut *conn)
+            .await?;
     let mut out = vec![];
     if has_receipt {
         out.push("sudah ada penerimaan");
+    }
+    if has_payment {
+        out.push("sudah ada pembayaran");
     }
     Ok(out)
 }

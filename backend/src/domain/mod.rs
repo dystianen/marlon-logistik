@@ -2,6 +2,7 @@ pub mod audit;
 pub mod customers;
 pub mod maintenances;
 pub mod orders;
+pub mod payments;
 pub mod photos;
 pub mod receipts;
 pub mod sessions;

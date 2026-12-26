@@ -1,0 +1,102 @@
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    Json,
+};
+
+use super::extract::{ApiJson, CurrentUser};
+use crate::{
+    domain::{
+        audit::{record, snapshot},
+        orders,
+        payments::{self, Payment, PaymentInput, Receivables},
+    },
+    error::AppResult,
+    state::AppState,
+};
+
+pub async fn list(
+    _: CurrentUser,
+    State(state): State<AppState>,
+    Path(do_id): Path<i64>,
+) -> AppResult<Json<Vec<Payment>>> {
+    let mut conn = state.pool.acquire().await?;
+    orders::get(&mut conn, do_id).await?;
+    Ok(Json(payments::for_order(&mut conn, do_id).await?))
+}
+
+pub async fn create(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(do_id): Path<i64>,
+    ApiJson(input): ApiJson<PaymentInput>,
+) -> AppResult<(StatusCode, Json<Payment>)> {
+    let mut tx = state.pool.begin().await?;
+    orders::get(&mut tx, do_id).await?;
+    let p = payments::create(&mut tx, me.id, do_id, input).await?;
+    record(
+        &mut tx,
+        me.id,
+        "payment",
+        p.id,
+        "create",
+        None,
+        Some(snapshot(&p)?),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(p)))
+}
+
+pub async fn update(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    ApiJson(input): ApiJson<PaymentInput>,
+) -> AppResult<Json<Payment>> {
+    let mut tx = state.pool.begin().await?;
+    let before = payments::get(&mut tx, id).await?;
+    let p = payments::update(&mut tx, me.id, id, input).await?;
+    record(
+        &mut tx,
+        me.id,
+        "payment",
+        id,
+        "update",
+        Some(snapshot(&before)?),
+        Some(snapshot(&p)?),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(p))
+}
+
+pub async fn delete(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> AppResult<StatusCode> {
+    let mut tx = state.pool.begin().await?;
+    let p = payments::delete(&mut tx, id).await?;
+    record(
+        &mut tx,
+        me.id,
+        "payment",
+        id,
+        "delete",
+        Some(snapshot(&p)?),
+        None,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn receivables(
+    _: CurrentUser,
+    State(state): State<AppState>,
+) -> AppResult<Json<Receivables>> {
+    Ok(Json(
+        payments::receivables(&state.pool, state.today()).await?,
+    ))
+}
