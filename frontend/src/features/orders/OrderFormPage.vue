@@ -133,7 +133,7 @@ async function submit() {
     :back="editing ? `/orders/${id}` : '/orders'"
   />
   <form
-    class="grid gap-4 pb-20 lg:grid-cols-[1fr_20rem] lg:items-start lg:pb-0"
+    class="grid gap-4 pb-24 lg:grid-cols-[1fr_20rem] lg:items-start lg:pb-0"
     @submit.prevent="submit"
   >
     <div class="flex flex-col gap-4">
@@ -193,7 +193,7 @@ async function submit() {
         </p>
       </div>
       <div
-        class="pb-safe fixed inset-x-0 bottom-16 z-30 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0"
+        class="glass fixed inset-x-3 bottom-[88px] z-30 rounded-2xl p-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
       >
         <AppButton type="submit" size="lg" block :loading="busy">
           {{ editing ? 'Simpan perubahan' : 'Simpan DO' }}

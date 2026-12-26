@@ -104,7 +104,7 @@ async function submit() {
     :subtitle="order ? `${order.number} · ${order.customer.name}` : undefined"
     :back="`/orders/${id}`"
   />
-  <div class="mx-auto flex max-w-2xl flex-col gap-4 pb-20 lg:pb-0">
+  <div class="mx-auto flex max-w-2xl flex-col gap-4 pb-24 lg:pb-0">
     <FormAlert :message="error" />
     <form id="receipt-form" class="flex flex-col gap-4" @submit.prevent="submit">
       <section class="card flex flex-col gap-4 p-4 lg:p-5">
@@ -171,7 +171,7 @@ async function submit() {
     </section>
 
     <div
-      class="pb-safe fixed inset-x-0 bottom-16 z-30 flex gap-2 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0"
+      class="glass fixed inset-x-3 bottom-[88px] z-30 flex gap-2 rounded-2xl p-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none"
     >
       <AppButton type="submit" form="receipt-form" size="lg" block :loading="busy">
         {{ receipt ? 'Simpan' : 'Simpan penerimaan' }}

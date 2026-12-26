@@ -6,20 +6,22 @@
 
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  /* "Bersih": one teal family; yellow/red/green only for status. */
   --color-primary-950: #073838;
   --color-primary-900: #0b4f4f;
   --color-primary-800: #0e5d5d;
   --color-primary-700: #11696a;
   --color-primary-600: #1a7f7f;
   --color-primary-500: #2a9a98;
-  --color-primary-200: #bfe3de;
+  --color-primary-300: #7fc9c0;
+  --color-primary-200: #c4e6e1;
   --color-primary-100: #dcefec;
   --color-primary-50: #eef7f5;
-  --color-bg: #eef5f4;
+  --color-bg: #f6f8f8;
   --color-surface: #ffffff;
   --color-ink: #14302f;
   --color-muted: #6b807e;
-  --color-line: #dfe9e7;
+  --color-line: #e6eeed;
   --color-success: #1f9d63;
   --color-success-soft: #e1f5ea;
   --color-warning: #c27a0e;
@@ -28,9 +30,9 @@
   --color-danger-soft: #fbe6e4;
   --color-info: #2f6fb3;
   --color-info-soft: #e3eefa;
-  --radius-card: 18px;
-  --shadow-card: 0 1px 2px rgb(11 79 79 / 0.04), 0 8px 24px -12px rgb(11 79 79 / 0.18);
-  --shadow-float: 0 12px 32px -12px rgb(7 56 56 / 0.35);
+  --radius-card: 20px;
+  --shadow-card: 0 1px 2px rgb(20 48 47 / 0.03);
+  --shadow-float: 0 12px 32px -12px rgb(7 56 56 / 0.28);
 }
 
 @layer base {
@@ -49,14 +51,35 @@
 }
 
 @utility card {
-  @apply rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)];
+  @apply rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)];
 }
 
 @utility hero {
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgb(42 154 152 / 0.55), transparent 60%),
-    linear-gradient(140deg, var(--color-primary-900), var(--color-primary-950));
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(120% 120% at 100% 0%, #1f8a86 0%, #0b4f4f 55%, #073838 100%);
   @apply rounded-[var(--radius-card)] text-white shadow-[var(--shadow-float)];
+  &::after {
+    content: '';
+    position: absolute;
+    right: -40px;
+    bottom: -70px;
+    width: 200px;
+    height: 200px;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.07);
+    z-index: -1;
+  }
+}
+
+/* Frosted glass, used sparingly: floating nav, sticky header, bell. */
+@utility glass {
+  background: rgb(255 255 255 / 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 10px 30px -14px rgb(20 48 47 / 0.25);
 }
 
 @utility tabular {
@@ -95,7 +118,8 @@
     margin: 0 !important;
   }
   .card,
-  .hero {
+  .hero,
+  .glass {
     box-shadow: none !important;
     background: #fff !important;
     color: #000 !important;

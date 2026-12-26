@@ -7,9 +7,10 @@ const route = useRoute()
 
 <template>
   <nav
-    class="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/95 backdrop-blur lg:hidden"
+    class="glass fixed inset-x-3 z-40 mx-auto max-w-lg rounded-[22px] lg:hidden"
+    style="bottom: max(env(safe-area-inset-bottom), 12px)"
   >
-    <ul class="mx-auto grid max-w-lg grid-cols-5">
+    <ul class="grid grid-cols-5">
       <li v-for="item in BOTTOM" :key="item.to">
         <RouterLink
           :to="item.to"
@@ -17,10 +18,10 @@ const route = useRoute()
           :class="isActive(item.to, route.path) ? 'text-primary-900' : 'text-muted'"
         >
           <span
-            class="grid h-7 w-12 place-items-center rounded-full transition"
-            :class="isActive(item.to, route.path) && 'bg-primary-100'"
+            class="grid h-7 w-11 place-items-center rounded-xl transition"
+            :class="isActive(item.to, route.path) && 'bg-primary-900 text-white'"
           >
-            <component :is="item.icon" class="size-[20px]" />
+            <component :is="item.icon" class="size-[19px]" />
           </span>
           {{ item.label }}
         </RouterLink>
