@@ -497,10 +497,11 @@ pub async fn update(
     id: i64,
     input: OrderInput,
 ) -> AppResult<Created> {
-    let before = get(conn, id).await?;
+    // Lock first so `before.paid` includes payments committed while we waited.
     if lock_stored_status(conn, id).await? == "batal" {
         return Err(validation(CANCELLED_LOCKED));
     }
+    let before = get(conn, id).await?;
     let items = clean_items(&input.items)?;
     let price = non_negative(input.price, "Harga")?;
     let departure = non_negative(input.departure_cost, "Modal berangkat")?;

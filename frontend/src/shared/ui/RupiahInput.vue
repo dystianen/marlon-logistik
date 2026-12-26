@@ -22,7 +22,9 @@ function onInput(e: Event) {
   const digitsBefore = el.value
     .slice(0, el.selectionStart ?? el.value.length)
     .replace(/\D/g, '').length
+  // In id-ID a comma starts the decimals ("1.500.000,00"); rupiah has none, so drop them.
   const digits = el.value
+    .split(',')[0]
     .replace(/\D/g, '')
     .replace(/^0+(?=\d)/, '')
     .slice(0, MAX_DIGITS)

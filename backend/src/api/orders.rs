@@ -86,6 +86,7 @@ pub async fn update(
     ApiJson(input): ApiJson<OrderInput>,
 ) -> AppResult<Json<OrderView>> {
     let mut tx = state.pool.begin().await?;
+    orders::lock_stored_status(&mut tx, id).await?;
     let before = orders::get(&mut tx, id).await?;
     let created = orders::update(&mut tx, me.id, id, input).await?;
     audit_new_customer(&mut tx, me.id, &created).await?;

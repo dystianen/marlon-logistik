@@ -214,3 +214,41 @@ async fn amount_must_be_positive(pool: PgPool) {
     let (s, _) = pay(&app, &c, &o["id"], 0).await;
     assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn price_edit_waits_for_concurrent_payment(pool: PgPool) {
+    let app = TestApp::new(pool.clone()).await;
+    let c = app.login("a@x.id").await;
+    let v = make_vehicle(&app, &c, "B 1").await;
+    let o = make_order(&app, &c, v, "2026-12-03", 5_000_000, 0, 0).await;
+    let id = o["id"].as_i64().unwrap();
+    // A payment is being saved in another transaction: it holds the DO row lock.
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM delivery_orders WHERE id = $1 FOR UPDATE")
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO payments (do_id, date, amount, method) VALUES ($1, '2026-12-10', 3000000, 'transfer')")
+        .bind(id)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let body = json!({
+        "date": "2026-12-03", "vehicleId": v, "customerId": o["customer"]["id"],
+        "items": [{ "name": "Semen", "qty": "100", "unit": "sak" }],
+        "price": 2_000_000,
+    });
+    let path = format!("/api/orders/{id}");
+    let edit = app.request(Method::PATCH, &path, Some(body), Some(&c));
+    let commit = async {
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        tx.commit().await.unwrap();
+    };
+    let ((s, e), ()) = tokio::join!(edit, commit);
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "{e}");
+    assert_eq!(
+        e["message"],
+        "Harga tidak boleh lebih kecil dari yang sudah dibayar (Rp 3.000.000)"
+    );
+}

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Camera, LoaderCircle, X } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api, ApiError, apiUpload } from '@/shared/api/client'
 import { compressImage } from '@/shared/lib/compressImage'
+import ConfirmDialog from '@/shared/ui/ConfirmDialog.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
 
 /** Delivery-note photos of an order's receipt: take/pick, compress, upload, remove. */
@@ -32,7 +33,19 @@ async function onPick(e: Event) {
   input.value = ''
 }
 
-async function remove(id: number) {
+/** Photo waiting for confirmation: the signed delivery note cannot be restored. */
+const confirmId = ref<number | null>(null)
+const confirmOpen = computed({
+  get: () => confirmId.value !== null,
+  set: (v) => {
+    if (!v) confirmId.value = null
+  },
+})
+
+async function remove() {
+  const id = confirmId.value
+  confirmId.value = null
+  if (id === null) return
   try {
     await api('DELETE', `/photos/${id}`)
     emit('changed')
@@ -58,7 +71,7 @@ async function remove(id: number) {
           type="button"
           class="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-ink/70 text-white"
           aria-label="Hapus foto"
-          @click="remove(p.id)"
+          @click="confirmId = p.id"
         >
           <X class="size-4" />
         </button>
@@ -79,6 +92,13 @@ async function remove(id: number) {
         />
       </label>
     </div>
+    <ConfirmDialog
+      v-model="confirmOpen"
+      title="Hapus foto?"
+      message="Foto surat jalan ini akan dihapus permanen dan tidak bisa dikembalikan."
+      confirm-label="Hapus foto"
+      @confirm="remove"
+    />
     <Teleport to="body">
       <div
         v-if="preview"

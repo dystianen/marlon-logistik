@@ -52,3 +52,29 @@ describe('PhotoPicker', () => {
     expect(wrapper.text()).toContain('Ukuran foto maksimal 10 MB')
   })
 })
+
+describe('PhotoPicker delete', () => {
+  it('asks before deleting a photo', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { default: PhotoPicker } = await import('@/features/orders/PhotoPicker.vue')
+    const wrapper = mount(PhotoPicker, {
+      props: { orderId: 7, photos: [{ id: 3, url: '/api/photos/3' }] },
+      attachTo: document.body,
+    })
+    await wrapper.get('button[aria-label="Hapus foto"]').trigger('click')
+    await flushPromises()
+    expect(fetchMock).not.toHaveBeenCalled()
+    const confirm = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Hapus foto',
+    )
+    expect(confirm).toBeTruthy()
+    confirm!.click()
+    await flushPromises()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/photos/3')
+    expect(init.method).toBe('DELETE')
+    wrapper.unmount()
+  })
+})

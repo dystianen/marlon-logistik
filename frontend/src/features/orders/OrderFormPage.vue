@@ -15,6 +15,7 @@ import PageHeader from '@/shared/ui/PageHeader.vue'
 import RupiahInput from '@/shared/ui/RupiahInput.vue'
 import { useOrder, useOrderMutations } from './api'
 import ItemsEditor, { type ItemRow } from './ItemsEditor.vue'
+import { validateOrderForm } from './validate'
 
 const props = defineProps<{ id?: number }>()
 const router = useRouter()
@@ -95,12 +96,13 @@ const { save } = useOrderMutations()
 const { busy, error, run } = useSubmit()
 
 async function submit() {
-  if (form.vehicleId === null) {
-    error.value = 'Pilih truk dulu'
-    return
-  }
-  if (!form.customer.name.trim()) {
-    error.value = 'Isi nama customer'
+  const problem = validateOrderForm({
+    vehicleId: form.vehicleId,
+    customerName: form.customer.name,
+    price: form.price,
+  })
+  if (problem || form.vehicleId === null) {
+    error.value = problem
     return
   }
   const input = {

@@ -30,3 +30,12 @@ describe('RupiahInput', () => {
     expect((wrapper.get('input').element as HTMLInputElement).value).toBe('250.000')
   })
 })
+
+describe('RupiahInput paste with decimals', () => {
+  it('drops the decimal part after a comma', async () => {
+    const wrapper = mount(RupiahInput, { props: { modelValue: null } })
+    await wrapper.get('input').setValue('1.500.000,00')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([1500000])
+    expect((wrapper.get('input').element as HTMLInputElement).value).toBe('1.500.000')
+  })
+})
