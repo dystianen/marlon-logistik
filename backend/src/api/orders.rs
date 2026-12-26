@@ -48,6 +48,18 @@ pub async fn list(
     Ok(Json(orders::list(&mut conn, &f).await?))
 }
 
+pub async fn page(
+    _: CurrentUser,
+    State(state): State<AppState>,
+    ApiQuery(f): ApiQuery<OrderFilter>,
+) -> AppResult<Json<orders::OrderPage>> {
+    let cursor = f.cursor.as_deref().map(orders::parse_cursor).transpose()?;
+    let mut conn = state.pool.acquire().await?;
+    Ok(Json(
+        orders::page(&mut conn, &f, f.limit.unwrap_or(30), cursor).await?,
+    ))
+}
+
 pub async fn get(
     _: CurrentUser,
     State(state): State<AppState>,

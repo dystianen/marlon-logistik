@@ -88,6 +88,7 @@ pub fn router(state: &AppState) -> Router<AppState> {
             patch(customers::update).delete(customers::delete),
         )
         .route("/orders", get(orders::list).post(orders::create))
+        .route("/orders/page", get(orders::page))
         .route(
             "/orders/{id}",
             get(orders::get)

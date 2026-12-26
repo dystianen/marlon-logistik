@@ -202,6 +202,9 @@ pub struct OrderFilter {
     pub to: Option<NaiveDate>,
     pub q: Option<String>,
     pub shortage: Option<bool>,
+    /// Paging (only used by [`page`]).
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 
 async fn items_for(conn: &mut PgConnection, ids: &[i64]) -> AppResult<Vec<OrderItem>> {
@@ -229,9 +232,8 @@ async fn attach_items(conn: &mut PgConnection, rows: Vec<OrderRow>) -> AppResult
         .collect())
 }
 
-pub async fn list(conn: &mut PgConnection, f: &OrderFilter) -> AppResult<Vec<OrderView>> {
-    let mut qb: QueryBuilder<Postgres> =
-        QueryBuilder::new(format!("SELECT * FROM ({}) x WHERE true", base_sql()));
+/// Appends the WHERE conditions of `f` to a query over the `x` subquery.
+fn push_filters(qb: &mut QueryBuilder<Postgres>, f: &OrderFilter) {
     if let Some(s) = f.status {
         let s = serde_json::to_value(s)
             .ok()
@@ -261,9 +263,89 @@ pub async fn list(conn: &mut PgConnection, f: &OrderFilter) -> AppResult<Vec<Ord
     if f.shortage == Some(true) {
         qb.push(" AND x.has_shortage");
     }
+}
+
+pub async fn list(conn: &mut PgConnection, f: &OrderFilter) -> AppResult<Vec<OrderView>> {
+    let mut qb: QueryBuilder<Postgres> =
+        QueryBuilder::new(format!("SELECT * FROM ({}) x WHERE true", base_sql()));
+    push_filters(&mut qb, f);
     qb.push(" ORDER BY x.date DESC, x.id DESC");
     let rows: Vec<OrderRow> = qb.build_query_as().fetch_all(&mut *conn).await?;
     attach_items(conn, rows).await
+}
+
+/// Keyset cursor `"YYYY-MM-DD_<id>"`: the last row of the previous page.
+pub fn parse_cursor(s: &str) -> AppResult<(NaiveDate, i64)> {
+    let bad = || validation("Cursor tidak valid");
+    let (d, id) = s.split_once('_').ok_or_else(bad)?;
+    Ok((
+        d.parse().map_err(|_| bad())?,
+        id.parse().map_err(|_| bad())?,
+    ))
+}
+
+pub fn make_cursor(date: NaiveDate, id: i64) -> String {
+    format!("{date}_{id}")
+}
+
+#[derive(Debug, Serialize)]
+pub struct OrderSummary {
+    /// Every matching DO, cancelled ones included.
+    pub count: i64,
+    /// Profit of the matching DOs that are not cancelled.
+    pub profit: i64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OrderPage {
+    pub items: Vec<OrderView>,
+    pub next_cursor: Option<String>,
+    pub summary: OrderSummary,
+}
+
+/// One page (newest first) plus a summary over the whole filter.
+pub async fn page(
+    conn: &mut PgConnection,
+    f: &OrderFilter,
+    limit: i64,
+    cursor: Option<(NaiveDate, i64)>,
+) -> AppResult<OrderPage> {
+    let limit = limit.clamp(1, 100);
+    let mut qb: QueryBuilder<Postgres> =
+        QueryBuilder::new(format!("SELECT * FROM ({}) x WHERE true", base_sql()));
+    push_filters(&mut qb, f);
+    if let Some((d, id)) = cursor {
+        qb.push(" AND (x.date, x.id) < (")
+            .push_bind(d)
+            .push(", ")
+            .push_bind(id)
+            .push(")");
+    }
+    qb.push(" ORDER BY x.date DESC, x.id DESC LIMIT ")
+        .push_bind(limit + 1);
+    let mut rows: Vec<OrderRow> = qb.build_query_as().fetch_all(&mut *conn).await?;
+    let more = rows.len() as i64 > limit;
+    rows.truncate(limit as usize);
+    let next_cursor = rows
+        .last()
+        .filter(|_| more)
+        .map(|r| make_cursor(r.date, r.id));
+    let items = attach_items(conn, rows).await?;
+
+    let mut sq: QueryBuilder<Postgres> = QueryBuilder::new(format!(
+        "SELECT count(*), COALESCE(SUM(CASE WHEN x.status = 'batal' THEN 0 \
+           ELSE x.price - x.departure_cost - x.loading_fee - x.unloading_fee END), 0)::bigint \
+         FROM ({}) x WHERE true",
+        base_sql()
+    ));
+    push_filters(&mut sq, f);
+    let (count, profit): (i64, i64) = sq.build_query_as().fetch_one(&mut *conn).await?;
+    Ok(OrderPage {
+        items,
+        next_cursor,
+        summary: OrderSummary { count, profit },
+    })
 }
 
 pub async fn get(conn: &mut PgConnection, id: i64) -> AppResult<OrderView> {

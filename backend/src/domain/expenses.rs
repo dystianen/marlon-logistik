@@ -130,16 +130,22 @@ pub struct ExpenseFilter {
     pub to: Option<NaiveDate>,
     pub category_id: Option<i64>,
     pub vehicle_id: Option<i64>,
+    /// Paging: without `limit` every row is returned.
+    pub limit: Option<i64>,
+    pub cursor: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ExpenseList {
     pub items: Vec<Expense>,
+    /// Sum over the whole filter, not just this page.
     pub total: i64,
+    pub count: i64,
+    pub next_cursor: Option<String>,
 }
 
-pub async fn list(pool: &PgPool, f: &ExpenseFilter) -> AppResult<ExpenseList> {
-    let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(format!("{SELECT} WHERE true"));
+fn push_filters(qb: &mut QueryBuilder<Postgres>, f: &ExpenseFilter) {
     if let Some(d) = f.from {
         qb.push(" AND e.date >= ").push_bind(d);
     }
@@ -152,11 +158,48 @@ pub async fn list(pool: &PgPool, f: &ExpenseFilter) -> AppResult<ExpenseList> {
     if let Some(v) = f.vehicle_id {
         qb.push(" AND e.vehicle_id = ").push_bind(v);
     }
+}
+
+pub async fn list(pool: &PgPool, f: &ExpenseFilter) -> AppResult<ExpenseList> {
+    let cursor = f
+        .cursor
+        .as_deref()
+        .map(crate::domain::orders::parse_cursor)
+        .transpose()?;
+    let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(format!("{SELECT} WHERE true"));
+    push_filters(&mut qb, f);
+    if let Some((d, id)) = cursor {
+        qb.push(" AND (e.date, e.id) < (")
+            .push_bind(d)
+            .push(", ")
+            .push_bind(id)
+            .push(")");
+    }
     qb.push(" ORDER BY e.date DESC, e.id DESC");
-    let rows: Vec<Row> = qb.build_query_as().fetch_all(pool).await?;
-    let items: Vec<Expense> = rows.into_iter().map(Expense::from).collect();
-    let total = items.iter().map(|e| e.amount).sum();
-    Ok(ExpenseList { items, total })
+    let limit = f.limit.map(|l| l.clamp(1, 100));
+    if let Some(l) = limit {
+        qb.push(" LIMIT ").push_bind(l + 1);
+    }
+    let mut rows: Vec<Row> = qb.build_query_as().fetch_all(pool).await?;
+    let more = limit.is_some_and(|l| rows.len() as i64 > l);
+    if let Some(l) = limit {
+        rows.truncate(l as usize);
+    }
+    let next_cursor = rows
+        .last()
+        .filter(|_| more)
+        .map(|r| crate::domain::orders::make_cursor(r.date, r.id));
+    let mut sq: QueryBuilder<Postgres> = QueryBuilder::new(
+        "SELECT count(*), COALESCE(SUM(e.amount), 0)::bigint FROM expenses e WHERE true",
+    );
+    push_filters(&mut sq, f);
+    let (count, total): (i64, i64) = sq.build_query_as().fetch_one(pool).await?;
+    Ok(ExpenseList {
+        items: rows.into_iter().map(Expense::from).collect(),
+        total,
+        count,
+        next_cursor,
+    })
 }
 
 pub async fn get(conn: &mut PgConnection, id: i64) -> AppResult<Expense> {
