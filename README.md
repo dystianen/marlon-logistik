@@ -2,7 +2,7 @@
 
 Armada adalah aplikasi pembukuan untuk usaha angkutan truk. Isinya data truk, maintenance, pajak kendaraan, DO, penerimaan barang (dengan foto surat jalan), pembayaran customer, piutang, pengeluaran bulanan, dan laporan yang bisa dicetak ke PDF atau diunduh sebagai Excel.
 
-Spesifikasi lengkap ada di [PRD.md](PRD.md). Konteks untuk pengembang dan agen ada di [CLAUDE.md](CLAUDE.md).
+Spesifikasi lengkap ada di [PRD.md](PRD.md). **Panduan deploy ke VPS: [DEPLOY.md](DEPLOY.md).** Konteks untuk pengembang dan agen ada di [CLAUDE.md](CLAUDE.md).
 
 ## Arsitektur
 

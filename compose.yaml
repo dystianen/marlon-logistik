@@ -2,6 +2,19 @@ services:
   db:
     image: docker.io/library/postgres:16
     restart: unless-stopped
+    # Tuned for a small VPS (1 core / 2 GB RAM).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=30
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-armada}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}

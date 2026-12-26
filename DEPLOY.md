@@ -1,0 +1,116 @@
+# Deploy ke VPS (Ubuntu 24.04)
+
+Target: VPS kecil (1 core, 2 GB RAM, 40 GB disk) dengan satu domain. Aplikasi berjalan sebagai tiga container: `db` (PostgreSQL 16), `backend` (Rust), dan `web` (Caddy + frontend). Caddy mengurus HTTPS otomatis (Let's Encrypt).
+
+> Perintah di bawah dijalankan sebagai user dengan `sudo` di VPS. Docker Compose juga bisa dipakai menggantikan Podman: semua perintah `podman compose …` sama dengan `docker compose …`.
+
+## 1. Prasyarat
+
+- **Domain**: record **A** (misalnya `armada.domainanda.com`) mengarah ke IP VPS. Tunggu sampai `ping armada.domainanda.com` menjawab dengan IP VPS.
+- **Google OAuth Client ID**:
+  1. Buka Google Cloud Console → APIs & Services → Credentials → *Create OAuth client ID* → tipe **Web application**.
+  2. Isi *Authorized JavaScript origins* dengan `https://armada.domainanda.com`.
+  3. Salin Client ID-nya (berakhiran `.apps.googleusercontent.com`).
+- **Email pengguna awal**: email Google pemilik dan admin.
+
+## 2. Siapkan server (sekali saja)
+
+```sh
+sudo apt update && sudo apt -y upgrade
+sudo apt -y install podman podman-compose git openssl
+
+# Swap 4 GB: build Rust butuh memori lebih dari 2 GB
+sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+# Firewall: hanya SSH, HTTP, HTTPS
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw --force enable
+
+# Podman rootless boleh membuka port 80/443
+echo 'net.ipv4.ip_unprivileged_port_start=80' | sudo tee /etc/sysctl.d/99-unprivileged-ports.conf
+sudo sysctl --system
+
+# Container tetap jalan setelah logout / reboot
+sudo loginctl enable-linger "$USER"
+```
+
+## 3. Ambil kode dan buat `.env`
+
+```sh
+git clone https://github.com/dystianen/marlon-logistik.git armada
+cd armada
+cp .env.example .env
+```
+
+Edit `.env`:
+
+```sh
+DOMAIN=armada.domainanda.com
+POSTGRES_PASSWORD=<acak, panjang: openssl rand -base64 24>
+GOOGLE_CLIENT_ID=<client id>.apps.googleusercontent.com
+INITIAL_USER_EMAILS=pemilik@gmail.com,admin@gmail.com
+```
+
+Baris `COOKIE_SECURE`, `DEV_LOGIN`, `DATABASE_URL`, `BIND_ADDR`, dan `UPLOAD_DIR` boleh dibiarkan. `compose.yaml` menimpanya dengan nilai produksi (cookie aman, dev-login mati).
+
+Notifikasi HP (opsional, tapi disarankan):
+
+```sh
+./scripts/vapid-keys.sh >> .env
+# lalu ganti baris VAPID_SUBJECT dengan email Anda: VAPID_SUBJECT=mailto:admin@domainanda.com
+```
+
+Hapus baris `VAPID_*` yang kosong dari bagian atas `.env`, supaya tidak ada nilai ganda.
+
+## 4. Jalankan
+
+```sh
+podman compose up -d --build      # build pertama ±20–40 menit di 1 core
+podman compose ps                 # db, backend, web harus "Up"
+curl https://armada.domainanda.com/healthz   # → ok
+```
+
+Buka `https://armada.domainanda.com`, lalu login dengan akun Google yang ada di `INITIAL_USER_EMAILS`. Nama usaha, alamat, dan pengguna lain diatur dari menu **Pengaturan**.
+
+## 5. Backup harian
+
+```sh
+mkdir -p ~/backups
+crontab -e
+# tambahkan:
+0 2 * * * cd ~/armada && ./scripts/backup.sh ~/backups/armada >> ~/backups/backup.log 2>&1
+```
+
+Script menyimpan 14 backup terbaru (database `.dump` + foto `.tar.gz`). **Salin juga ke luar VPS** secara berkala, misalnya `rsync`/`rclone` ke penyimpanan lain.
+
+Restore:
+
+```sh
+podman compose exec -T db pg_restore -U armada -d armada --clean --if-exists < armada-YYYYmmdd-HHMM.dump
+podman compose exec -T backend tar xzf - -C /data < armada-uploads-YYYYmmdd-HHMM.tar.gz
+```
+
+## 6. Update ke versi baru
+
+```sh
+cd ~/armada
+git pull
+podman compose up -d --build
+```
+
+Migrasi database berjalan otomatis saat backend start. Data (volume `pgdata`, `uploads`) tidak tersentuh.
+
+## Pemecahan masalah
+
+| Gejala | Cek |
+|---|---|
+| HTTPS gagal / sertifikat tidak terbit | DNS sudah mengarah ke VPS? Port 80 dan 443 terbuka? Lihat `podman compose logs web` |
+| Login Google ditolak | *Authorized JavaScript origins* harus persis `https://<DOMAIN>`. Emailnya terdaftar di `INITIAL_USER_EMAILS` atau di Pengaturan? |
+| Build berhenti / terkena OOM | Swap aktif? (`swapon --show`) |
+| Backend tidak start | `podman compose logs backend` (biasanya `.env` belum lengkap) |
+| Notifikasi HP tidak muncul | `VAPID_*` terisi dan HTTPS aktif? Pengguna sudah menekan "Aktifkan notifikasi" di perangkatnya? |
+
+## Kebutuhan sumber daya
+
+Saat berjalan, total RAM sekitar 0,5 GB: Postgres dibatasi lewat `compose.yaml`, backend ±30 MB, Caddy ±30 MB. Disk: database beberapa puluh MB per tahun, foto surat jalan sekitar 1 GB per tahun untuk 10 foto per hari.
