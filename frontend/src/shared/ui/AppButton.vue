@@ -18,7 +18,7 @@ withDefaults(
   <button
     :type="type"
     :disabled="disabled || loading"
-    class="press inline-flex items-center justify-center gap-2 rounded-full font-semibold transition disabled:opacity-50 disabled:active:scale-100"
+    class="press inline-flex items-center justify-center gap-2 rounded-full font-semibold disabled:opacity-50 disabled:active:scale-100"
     :class="[
       block && 'w-full',
       size === 'lg' && 'h-13 px-6 text-base',

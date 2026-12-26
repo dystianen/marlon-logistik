@@ -129,7 +129,9 @@
 
 /* Tactile press on tappable things. */
 @utility press {
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition-property: transform, color, background-color, border-color, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
   &:active {
     transform: scale(0.97);
   }

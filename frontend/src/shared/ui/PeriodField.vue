@@ -1,21 +1,32 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { monthParam } from '@/shared/lib/date'
+import { computed, ref, watch } from 'vue'
+import { monthParam, todayIso } from '@/shared/lib/date'
 import type { PeriodState } from '@/shared/lib/filters'
 import { inputClass } from './inputClass'
 import MonthPicker from './MonthPicker.vue'
 
 /** Period inside a filter sheet: a month, a date range, or all time. */
 const model = defineModel<PeriodState>({ required: true })
-const mode = computed(() =>
-  model.value.month ? 'month' : model.value.from || model.value.to ? 'range' : 'all',
-)
+type Mode = 'month' | 'range' | 'all'
+const modeOf = (p: PeriodState): Mode => (p.month ? 'month' : p.from || p.to ? 'range' : 'all')
+/** Kept separately so an empty range still shows its date inputs. */
+const mode = ref<Mode>(modeOf(model.value))
+watch(model, (p) => {
+  if (p.month || p.from || p.to || mode.value !== 'range') mode.value = modeOf(p)
+})
 
-function setMode(m: 'month' | 'range' | 'all') {
+function setMode(m: Mode) {
+  mode.value = m
   if (m === 'month')
     model.value = { month: model.value.month ?? monthParam(new Date()), from: null, to: null }
-  if (m === 'range')
-    model.value = { month: null, from: model.value.from ?? '', to: model.value.to ?? '' }
+  if (m === 'range') {
+    const today = todayIso()
+    model.value = {
+      month: null,
+      from: model.value.from || `${today.slice(0, 8)}01`,
+      to: model.value.to || today,
+    }
+  }
   if (m === 'all') model.value = { month: null, from: null, to: null }
 }
 const month = computed({

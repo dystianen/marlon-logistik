@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
 export interface Page<T> {
@@ -19,6 +19,8 @@ export function useInfiniteList<T, P extends Page<T>>(
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => fetchPage(pageParam),
     getNextPageParam: (last: P) => last.nextCursor ?? undefined,
+    // Keep showing the current list while a new filter loads (no skeleton flash).
+    placeholderData: keepPreviousData,
   })
   const items = computed(() => q.data.value?.pages.flatMap((p) => p.items) ?? [])
   const firstPage = computed(() => q.data.value?.pages[0])

@@ -12,7 +12,7 @@ const model = defineModel<V | null>({ required: true })
         v-for="o in options"
         :key="String(o.value)"
         type="button"
-        class="press h-9 rounded-full border px-3.5 text-sm font-medium transition"
+        class="press h-9 rounded-full border px-3.5 text-sm font-medium"
         :class="
           model === o.value
             ? 'border-primary-900 bg-primary-900 text-white'

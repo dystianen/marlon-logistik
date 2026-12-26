@@ -4,7 +4,10 @@ import AppLayout from '@/layouts/AppLayout.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+  // Wait for the outgoing page to fade (page transition, out-in) before scrolling,
+  // otherwise a restored position is applied to the old page.
+  scrollBehavior: (_to, _from, saved) =>
+    new Promise((resolve) => setTimeout(() => resolve(saved ?? { top: 0 }), 130)),
   routes: [
     {
       path: '/login',

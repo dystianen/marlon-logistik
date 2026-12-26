@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FileText, Plus, TriangleAlert } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCustomers } from '@/features/customers/api'
 import { useVehicles } from '@/features/vehicles/api'
@@ -53,6 +53,7 @@ watch(search, (q) => {
   clearTimeout(timer)
   timer = setTimeout(() => setState({ ...state.value, q }), 300)
 })
+onBeforeUnmount(() => clearTimeout(timer))
 
 const { data: vehicles } = useVehicles()
 const { data: customers } = useCustomers()
