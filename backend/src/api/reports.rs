@@ -55,3 +55,87 @@ pub async fn spending(
     let p = Period::parse(&q, state.today())?;
     Ok(Json(reports::spending(&state.pool, &p).await?))
 }
+
+#[derive(serde::Deserialize)]
+pub struct ExportQuery {
+    report: Option<String>,
+    #[serde(flatten)]
+    period: PeriodQuery,
+}
+
+pub async fn export_xlsx(
+    _: CurrentUser,
+    State(state): State<AppState>,
+    ApiQuery(q): ApiQuery<ExportQuery>,
+) -> AppResult<axum::response::Response> {
+    use axum::{http::header, response::IntoResponse};
+
+    use crate::{
+        domain::settings,
+        error::validation,
+        export::{self, xlsx::ReportSheet},
+    };
+
+    let p = Period::parse(&q.period, state.today())?;
+    let pool = &state.pool;
+    let today = state.today();
+    let kind = q.report.as_deref().unwrap_or("all");
+    let (slug, sheets) = match kind {
+        "profit-loss" => (
+            "laba-rugi",
+            vec![ReportSheet::ProfitLoss(
+                reports::profit_loss(pool, &p).await?,
+            )],
+        ),
+        "vehicles" => (
+            "per-truk",
+            vec![ReportSheet::Vehicles(reports::per_vehicle(pool, &p).await?)],
+        ),
+        "orders" => (
+            "daftar-do",
+            vec![ReportSheet::Orders(reports::orders(pool, &p).await?)],
+        ),
+        "receivables" => (
+            "piutang",
+            vec![ReportSheet::Receivables(
+                payments::receivables(pool, today).await?,
+            )],
+        ),
+        "spending" => (
+            "pengeluaran",
+            vec![ReportSheet::Spending(reports::spending(pool, &p).await?)],
+        ),
+        "all" => (
+            "semua",
+            vec![
+                ReportSheet::ProfitLoss(reports::profit_loss(pool, &p).await?),
+                ReportSheet::Vehicles(reports::per_vehicle(pool, &p).await?),
+                ReportSheet::Orders(reports::orders(pool, &p).await?),
+                ReportSheet::Receivables(payments::receivables(pool, today).await?),
+                ReportSheet::Spending(reports::spending(pool, &p).await?),
+            ],
+        ),
+        _ => return Err(validation("Jenis laporan tidak dikenal")),
+    };
+    let settings = settings::get(pool).await?;
+    let bytes = export::xlsx::workbook(&sheets, &settings, &p, today)?;
+    let is_month = p.from.format("%d").to_string() == "01"
+        && p.from
+            .checked_add_months(chrono::Months::new(1))
+            .and_then(|d| d.pred_opt())
+            == Some(p.to);
+    let label = if is_month {
+        p.from.format("%Y-%m").to_string()
+    } else {
+        format!("{}_{}", p.from, p.to)
+    };
+    let disposition = format!("attachment; filename=\"Armada-{slug}-{label}.xlsx\"");
+    Ok((
+        [
+            (header::CONTENT_TYPE, export::CONTENT_TYPE.to_string()),
+            (header::CONTENT_DISPOSITION, disposition),
+        ],
+        bytes,
+    )
+        .into_response())
+}

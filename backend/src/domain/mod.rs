@@ -8,6 +8,7 @@ pub mod photos;
 pub mod receipts;
 pub mod reports;
 pub mod sessions;
+pub mod settings;
 pub mod taxes;
 pub mod users;
 pub mod vehicles;
