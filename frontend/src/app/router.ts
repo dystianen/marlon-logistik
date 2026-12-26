@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuth } from '@/features/auth/store'
+import { reportGuard } from '@/features/reports/registry'
 import AppLayout from '@/layouts/AppLayout.vue'
 
 export const router = createRouter({
@@ -48,7 +49,16 @@ export const router = createRouter({
           path: 'receivables',
           component: () => import('@/features/receivables/ReceivablesPage.vue'),
         },
-        { path: 'reports', component: () => import('@/features/reports/ReportsPage.vue') },
+        { path: 'reports', component: () => import('@/features/reports/ReportsHome.vue') },
+        {
+          path: 'reports/:type',
+          component: () => import('@/features/reports/ReportDetailPage.vue'),
+          props: true,
+          beforeEnter: (to) => {
+            const r = reportGuard(to)
+            return r === true ? true : { path: r.path, query: to.query }
+          },
+        },
         { path: 'settings', component: () => import('@/features/settings/SettingsPage.vue') },
         { path: 'history', component: () => import('@/features/settings/HistoryPage.vue') },
         { path: 'more', component: () => import('@/layouts/MorePage.vue') },

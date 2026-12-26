@@ -64,3 +64,11 @@ export const REPORTS: ReportDef[] = [
 ]
 
 export const reportBySlug = (slug: string) => REPORTS.find((r) => r.slug === slug)
+
+/** Route guard for `/reports/:type`: unknown types go back to the reports home. */
+export function reportGuard(to: {
+  params: Record<string, unknown>
+  query: Record<string, unknown>
+}): true | { path: string; query: Record<string, unknown> } {
+  return reportBySlug(String(to.params.type)) ? true : { path: '/reports', query: to.query }
+}

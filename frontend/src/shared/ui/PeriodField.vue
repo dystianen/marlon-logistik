@@ -6,6 +6,7 @@ import { inputClass } from './inputClass'
 import MonthPicker from './MonthPicker.vue'
 
 /** Period inside a filter sheet: a month, a date range, or all time. */
+const props = withDefaults(defineProps<{ allowAll?: boolean }>(), { allowAll: true })
 const model = defineModel<PeriodState>({ required: true })
 type Mode = 'month' | 'range' | 'all'
 const modeOf = (p: PeriodState): Mode => (p.month ? 'month' : p.from || p.to ? 'range' : 'all')
@@ -38,13 +39,15 @@ const month = computed({
 <template>
   <div class="flex flex-col gap-2">
     <span class="text-[13px] font-semibold text-ink/80">Periode</span>
-    <div class="grid grid-cols-3 rounded-xl bg-bg p-1">
+    <div class="grid rounded-xl bg-bg p-1" :class="props.allowAll ? 'grid-cols-3' : 'grid-cols-2'">
       <button
-        v-for="o in [
-          { v: 'month', l: 'Bulan' },
-          { v: 'range', l: 'Rentang' },
-          { v: 'all', l: 'Semua' },
-        ] as const"
+        v-for="o in (
+          [
+            { v: 'month', l: 'Bulan' },
+            { v: 'range', l: 'Rentang' },
+            { v: 'all', l: 'Semua' },
+          ] as const
+        ).filter((x) => props.allowAll || x.v !== 'all')"
         :key="o.v"
         type="button"
         class="h-9 rounded-lg text-sm font-semibold transition"
