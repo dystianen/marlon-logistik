@@ -83,3 +83,20 @@ export function greeting(now = new Date()): string {
   if (h < 18) return 'Selamat sore'
   return 'Selamat malam'
 }
+
+/** First and last day of `"YYYY-MM"`. */
+export function monthRange(month: string): { from: string; to: string } {
+  const [y, m] = month.split('-').map(Number)
+  return { from: `${month}-01`, to: `${month}-${pad(new Date(y, m, 0).getDate())}` }
+}
+
+/** "Desember 2026" or "1 Des 2026 – 15 Des 2026". */
+export function periodLabel(p: PeriodParams): string {
+  if (p.month) return monthLabel(p.month)
+  return `${formatDate(p.from ?? '')} – ${formatDate(p.to ?? '')}`
+}
+
+/** Excel download link for a report (`all` = every report in one workbook). */
+export function exportUrl(report: string, p: PeriodParams): string {
+  return `/api/reports/export.xlsx?report=${report}&${periodQuery(p)}`
+}

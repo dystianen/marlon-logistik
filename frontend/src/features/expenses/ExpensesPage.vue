@@ -2,7 +2,7 @@
 import { Plus, Receipt, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import type { Expense } from '@/shared/api/types'
-import { formatDate, monthParam } from '@/shared/lib/date'
+import { formatDate, monthParam, monthRange } from '@/shared/lib/date'
 import { formatRupiah } from '@/shared/lib/rupiah'
 import { useSubmit } from '@/shared/lib/useSubmit'
 import AppButton from '@/shared/ui/AppButton.vue'
@@ -16,14 +16,7 @@ import ExpenseForm from './ExpenseForm.vue'
 
 const month = ref<string | null>(monthParam(new Date()))
 const categoryId = ref<number | null>(null)
-const range = computed(() => {
-  if (!month.value) return {}
-  const [y, m] = month.value.split('-').map(Number)
-  return {
-    from: `${month.value}-01`,
-    to: `${month.value}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`,
-  }
-})
+const range = computed(() => (month.value ? monthRange(month.value) : { from: null, to: null }))
 const { data, isPending } = useExpenses(() => ({ ...range.value, categoryId: categoryId.value }))
 const { data: categories } = useCategories()
 

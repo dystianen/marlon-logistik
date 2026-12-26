@@ -3,7 +3,7 @@ import { FileText, Plus, Search, TriangleAlert } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { DoStatus, OrderView } from '@/shared/api/types'
-import { formatDate, monthParam } from '@/shared/lib/date'
+import { formatDate, monthParam, monthRange } from '@/shared/lib/date'
 import { formatRupiah } from '@/shared/lib/rupiah'
 import { paymentLabel, paymentTone, statusLabel, statusTone } from '@/shared/lib/status'
 import AppButton from '@/shared/ui/AppButton.vue'
@@ -20,12 +20,7 @@ const month = ref<string | null>(monthParam(new Date()))
 const chip = ref<DoStatus | 'all' | 'shortage'>('all')
 const q = ref('')
 
-const range = computed(() => {
-  if (!month.value) return { from: null, to: null }
-  const [y, m] = month.value.split('-').map(Number)
-  const last = new Date(y, m, 0).getDate()
-  return { from: `${month.value}-01`, to: `${month.value}-${String(last).padStart(2, '0')}` }
-})
+const range = computed(() => (month.value ? monthRange(month.value) : { from: null, to: null }))
 
 const { data, isPending } = useOrders(() => ({
   ...range.value,
