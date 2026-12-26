@@ -1,7 +1,27 @@
 <script setup lang="ts">
+import { ChevronRight, History } from 'lucide-vue-next'
 import PageHeader from '@/shared/ui/PageHeader.vue'
+import BusinessSection from './BusinessSection.vue'
+import CategoriesSection from './CategoriesSection.vue'
+import UsersSection from './UsersSection.vue'
 </script>
 
 <template>
   <PageHeader title="Pengaturan" />
+  <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
+    <div class="flex flex-col gap-4">
+      <BusinessSection />
+      <RouterLink to="/history" class="card flex items-center gap-3 p-4 font-semibold">
+        <span class="grid size-9 place-items-center rounded-xl bg-primary-50 text-primary-800">
+          <History class="size-[18px]" />
+        </span>
+        <span class="flex-1">Riwayat perubahan</span>
+        <ChevronRight class="size-4 text-muted" />
+      </RouterLink>
+    </div>
+    <div class="flex flex-col gap-4">
+      <UsersSection />
+      <CategoriesSection />
+    </div>
+  </div>
 </template>
