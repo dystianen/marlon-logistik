@@ -25,6 +25,7 @@ import FilterBar from '@/shared/ui/FilterBar.vue'
 import FilterSheet from '@/shared/ui/FilterSheet.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
 import InfiniteSentinel from '@/shared/ui/InfiniteSentinel.vue'
+import ListError from '@/shared/ui/ListError.vue'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import PeriodField from '@/shared/ui/PeriodField.vue'
 import { useCategories, useExpenseMutations } from './api'
@@ -149,6 +150,7 @@ function loadMore() {
     <div class="skeleton h-20 rounded-[var(--radius-card)]" />
     <div class="skeleton h-64 rounded-[var(--radius-card)]" />
   </div>
+  <ListError v-else-if="list.isError.value" :error="list.error.value" @retry="list.refetch()" />
   <template v-else>
     <div class="hero reveal mb-4 flex items-center justify-between p-5">
       <div>

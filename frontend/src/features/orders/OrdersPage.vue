@@ -27,6 +27,7 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import FilterBar from '@/shared/ui/FilterBar.vue'
 import FilterSheet from '@/shared/ui/FilterSheet.vue'
 import InfiniteSentinel from '@/shared/ui/InfiniteSentinel.vue'
+import ListError from '@/shared/ui/ListError.vue'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import PeriodField from '@/shared/ui/PeriodField.vue'
 import StatusBadge from '@/shared/ui/StatusBadge.vue'
@@ -174,6 +175,7 @@ function loadMore() {
       <div class="skeleton h-5 w-16 rounded-full" />
     </div>
   </div>
+  <ListError v-else-if="list.isError.value" :error="list.error.value" @retry="list.refetch()" />
   <div v-else-if="!list.items.value.length" class="card reveal">
     <EmptyState :icon="FileText" title="Tidak ada DO" text="Coba ubah filter atau periode.">
       <AppButton @click="router.push('/orders/new')"><Plus class="size-4" />Buat DO</AppButton>
