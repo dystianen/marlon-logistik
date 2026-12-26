@@ -15,6 +15,7 @@ pub mod orders;
 pub mod payments;
 pub mod receipts;
 pub mod reports;
+pub mod settings;
 pub mod users;
 pub mod vehicles;
 
@@ -24,6 +25,9 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/auth/google", post(auth::google))
         .route("/auth/logout", post(auth::logout))
         .route("/me", get(auth::me))
+        .route("/settings", get(settings::get).put(settings::put))
+        .route("/audit", get(settings::audit_list))
+        .route("/dashboard", get(settings::dashboard))
         .route("/users", get(users::list).post(users::create))
         .route("/users/{id}", delete(users::delete))
         .route("/vehicles", get(vehicles::list).post(vehicles::create))
