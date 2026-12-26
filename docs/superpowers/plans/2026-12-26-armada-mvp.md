@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Money is integer Rupiah everywhere: `BIGINT` in SQL, `i64` in Rust, `number` in TS. No floats. Qty is `NUMERIC(12,2)` (`rust_decimal` is not used; send qty as a string in JSON, e.g. `"12.5"`).
+- Money is integer Rupiah everywhere: `BIGINT` in SQL, `i64` in Rust, `number` in TS. No floats. Qty is `NUMERIC(12,2)` with no decimal crate: JSON carries qty as a string (`"12.5"`). Validate it against `^\d{1,10}(\.\d{1,2})?$` and > 0, write it with `$n::numeric`, and read it back with `qty::text`.
 - All UI text and API error messages are in Bahasa Indonesia. No i18n library.
 - Timezone is fixed: `Asia/Jakarta`. "Today" = `(state.clock)()` converted to Asia/Jakarta.
 - Every create/update/delete of business data writes one `audit_log` row in the same DB transaction.
@@ -42,7 +42,7 @@ armada/
   scripts/dev-db.sh  scripts/backup.sh
   backend/
     Cargo.toml  Containerfile
-    migrations/0001_core.sql … 0006_expenses.sql
+    migrations/0001_core.sql … 0007_settings.sql
     src/
       main.rs            startup: config, pool, migrate, seed users, serve
       lib.rs             build_app(state) -> Router
@@ -132,7 +132,7 @@ fn today_is_jakarta_date() {
 ```
 
 - [ ] **Step 2: Run** `./scripts/dev-db.sh && cd backend && DATABASE_URL=postgres://armada:armada@localhost:5433/armada cargo test --test api_health`. Expected: compile errors / FAIL.
-- [ ] **Step 3: Implement the skeleton** with the interfaces above. The crate is named `armada`, with lib `armada` and bin `armada`. Dependencies are cash-tracker's minus `aes-gcm`, `hmac`, `base64`, `regex`, `async-trait` (keep it, since `google.rs` needs it), plus axum feature `multipart` is **not** needed. Use the same dev-deps and add `tempfile = "3"`.
+- [ ] **Step 3: Implement the skeleton** with the interfaces above. The crate is named `armada`, with lib `armada` and bin `armada`. Dependencies are cash-tracker's minus `aes-gcm`, `hmac`, `base64`, `regex`, `async-trait` (keep it, since `google.rs` needs it), and use the same dev-deps plus `tempfile = "3"` and `futures = "0.3"`.
 - [ ] **Step 4: Run** the same command. Expected: 3 passed.
 - [ ] **Step 5: Commit** `git add backend scripts .env.example .gitignore && git commit -m "backend: skeleton, config, errors, test harness"`
 
@@ -389,7 +389,7 @@ expenses(id, date DATE NOT NULL, category_id → expense_categories RESTRICT,
 **Interfaces:**
 - Produces (used by Task 9 and the frontend):
   - `Period { from: NaiveDate, to: NaiveDate }` (inclusive). Parsed from the query: `?month=2026-12` or `?from=&to=`. The default is the current Jakarta month. `from > to`, or a range over 366 days → 422.
-  - `reports::profit_loss(pool, &Period) -> ProfitLoss { revenue, doCosts: {departure, loading, unloading, total}, grossProfit, maintenance, taxes, expenses, netProfit, orderCount, provisionalCount }`
+  - `reports::profit_loss(pool, &Period) -> ProfitLoss { revenue, doCosts: {departure, loading, unloading, total}, grossProfit, maintenance, taxes, expenses, netProfit, orderCount (non-batal DOs in the period), provisionalCount }`
   - `reports::per_vehicle(pool, &Period) -> Vec<VehicleRow { vehicleId, plate, orderCount, revenue, doCosts, maintenance, taxes, expenses, profit }>`, including vehicles that only have costs
   - `reports::orders(pool, &Period) -> Vec<OrderView>` (reuses `orders::list`)
   - `reports::receivables(pool) -> Receivables` (reuses Task 6)
@@ -403,9 +403,9 @@ expenses(id, date DATE NOT NULL, category_id → expense_categories RESTRICT,
   - `provisionalCount` = non-batal DOs in the period without a receipt.
   - Per vehicle: the same rules grouped by `vehicle_id`. Expenses only count when `vehicle_id` is set.
 
-- [ ] **Step 1: Write failing tests** with one fixture builder `seed_december(app)` that creates:
+- [ ] **Step 1: Write failing tests** with one fixture builder `seed_december(app: &TestApp, cookie: &str)` in `tests/common/mod.rs` (reused by Tasks 9 and 10) that creates:
   - Truck A with DO1 (2026-12-03, price 5_000_000, dep 2_000_000, load 300_000, receipt unload 250_000)
-  - Truck A with DO2 (2026-12-20, price 4_000_000, dep 1_500_000, load 200_000, no receipt)
+  - Truck A with DO2 (2026-12-20, price 4_000_000, dep 1_500_000, load 200_000, departed, no receipt)
   - Truck B with DO3 (2026-12-05, batal, dep 500_000, load 0)
   - Truck A with DO4 (2026-11-28, price 9_000_000)
   - maintenance on A 2026-12-10 for 750_000
@@ -413,11 +413,11 @@ expenses(id, date DATE NOT NULL, category_id → expense_categories RESTRICT,
   - expense Gaji 2026-12-31 for 3_000_000, and expense Lainnya 2026-12-15 for 100_000 tied to B
 
   Tests:
-  - `profit_loss_december`: revenue 9_000_000; doCosts {departure 4_000_000, loading 500_000, unloading 250_000, total 4_750_000}; grossProfit 4_250_000; maintenance 750_000; taxes 1_200_000; expenses 3_100_000; netProfit −800_000; orderCount 3; provisionalCount 1
+  - `profit_loss_december`: revenue 9_000_000; doCosts {departure 4_000_000, loading 500_000, unloading 250_000, total 4_750_000}; grossProfit 4_250_000; maintenance 750_000; taxes 1_200_000; expenses 3_100_000; netProfit −800_000; orderCount 2 (non-batal); provisionalCount 1
   - `per_vehicle_december`: A profit 9_000_000 − 4_250_000 − 750_000 = 4_000_000; B profit −500_000 − 1_200_000 − 100_000 = −1_800_000
   - `period_boundaries_inclusive`: `?from=2026-12-31&to=2026-12-31` → expenses 3_000_000
   - `bad_period_422`: `?month=2026-13`, and `from > to`
-  - `sum_of_vehicles_matches_total_when_no_unassigned_expenses` (consistency anti-goal)
+  - `vehicles_reconcile_with_net`: sum of per-vehicle profits (2_200_000) − expenses without a vehicle (3_000_000) == netProfit (−800_000) (consistency anti-goal)
 - [ ] **Step 2: Run** `cargo test --test api_reports`. Expected: FAIL.
 - [ ] **Step 3: Implement** each report as one or two SQL aggregates. No per-row Rust loops over unbounded data.
 - [ ] **Step 4: Run** `cargo test`. Expected: all pass.
@@ -461,7 +461,7 @@ expenses(id, date DATE NOT NULL, category_id → expense_categories RESTRICT,
 - `GET /api/dashboard` → `{monthProfit (netProfit of the current month), monthRevenue, ordersOnRoad (count of status berangkat without a receipt), receivablesTotal, receivablesCount, taxesDue (from Task 3, max 5), recentOrders (last 5 by created_at)}`
 - Wire the real settings into Task 9's export.
 
-- [ ] **Step 1: Write failing tests**: `settings_default_and_update`, `audit_paging_and_filter` (create 3 vehicles, `limit=2` → 2 rows, `before=` the last id → 1 row; filter `entity=vehicle&entityId=` → that vehicle's rows only), `dashboard_numbers` (using `seed_december` with today 2026-12-15: `ordersOnRoad 1` if DO2 was departed in the fixture, `taxesDue` contains the unpaid tax), `export_uses_business_name`.
+- [ ] **Step 1: Write failing tests**: `settings_default_and_update`, `audit_paging_and_filter` (create 3 vehicles, `limit=2` → 2 rows, `before=` the last id → 1 row; filter `entity=vehicle&entityId=` → that vehicle's rows only), `dashboard_numbers` (using `seed_december` with today 2026-12-15: `monthProfit −800_000`, `ordersOnRoad 1` (DO2), `taxesDue` contains the unpaid tax), `export_uses_business_name`.
 - [ ] **Step 2: Run** the tests. Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** `cargo test && cargo clippy -- -D warnings && cargo fmt --check`. Expected: clean.
