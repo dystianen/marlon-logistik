@@ -201,7 +201,12 @@ const actions = [
 
     <section class="card p-4 lg:col-span-6 lg:p-5">
       <h2 class="mb-3 text-sm font-bold">Biaya {{ month }}</h2>
-      <CostDonut v-if="d" :breakdown="d.costBreakdown" />
+      <CostDonut
+        v-if="d"
+        :breakdown="d.costBreakdown"
+        :revenue="d.monthRevenue"
+        :profit="d.monthProfit"
+      />
     </section>
 
     <section class="card p-4 lg:col-span-6 lg:p-5">

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import AppLogo from '@/shared/ui/AppLogo.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth/store'
 import NotificationBell from '@/features/notifications/NotificationBell.vue'
+import truckPhoto from '@/assets/login-truck.jpg'
 import { useBusinessName } from '@/shared/api/useAppConfig'
+import AppLogo from '@/shared/ui/AppLogo.vue'
 import BottomNav from './BottomNav.vue'
 import PageView from './PageView.vue'
 import SideNav from './SideNav.vue'
@@ -24,7 +25,15 @@ async function logout() {
 </script>
 
 <template>
-  <div class="flex min-h-dvh">
+  <div class="relative isolate flex min-h-dvh">
+    <!-- Same truck photo as the login page, washed out so content stays readable. -->
+    <img
+      :src="truckPhoto"
+      alt=""
+      aria-hidden="true"
+      class="app-photo pointer-events-none fixed inset-0 -z-20 size-full object-cover print:hidden"
+    />
+    <div class="app-wash pointer-events-none fixed inset-0 -z-10 print:hidden" aria-hidden="true" />
     <SideNav @logout="logout" />
     <div class="min-w-0 flex-1">
       <header
@@ -52,3 +61,19 @@ async function logout() {
     <BottomNav />
   </div>
 </template>
+
+<style scoped>
+.app-photo {
+  object-position: 50% 70%;
+  filter: blur(1px);
+  transform: scale(1.02); /* hides the blurred edge */
+}
+.app-wash {
+  background: linear-gradient(
+    180deg,
+    rgb(246 248 248 / 0.86) 0%,
+    rgb(238 245 244 / 0.62) 40%,
+    rgb(238 245 244 / 0.7) 100%
+  );
+}
+</style>

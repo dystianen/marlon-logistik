@@ -4,13 +4,13 @@ import { Doughnut } from 'vue-chartjs'
 import { type CostBreakdown, costChartData, doughnutOptions } from '@/shared/lib/charts'
 import { formatRupiah, formatRupiahShort } from '@/shared/lib/rupiah'
 
-const props = defineProps<{ breakdown: CostBreakdown }>()
+const props = defineProps<{ breakdown: CostBreakdown; revenue: number; profit: number }>()
 const data = computed(() => costChartData(props.breakdown))
 const total = computed(() => Object.values(props.breakdown).reduce((s, v) => s + v, 0))
 </script>
 
 <template>
-  <p v-if="!data" class="py-10 text-center text-sm text-muted">Belum ada biaya bulan ini.</p>
+  <p v-if="!data" class="py-8 text-center text-sm text-muted">Belum ada biaya bulan ini.</p>
   <div v-else class="flex flex-col items-center gap-4 sm:flex-row">
     <div class="relative size-40 shrink-0 sm:size-32">
       <Doughnut :data="data" :options="doughnutOptions" />
@@ -32,4 +32,25 @@ const total = computed(() => Object.values(props.breakdown).reduce((s, v) => s +
       </li>
     </ul>
   </div>
+  <!-- Profit = revenue − every cost above; the same figure as the profit card. -->
+  <dl class="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-xs">
+    <div>
+      <dt class="text-muted">Pendapatan</dt>
+      <dd class="tabular mt-0.5 text-sm font-semibold">{{ formatRupiahShort(revenue) }}</dd>
+    </div>
+    <div>
+      <dt class="text-muted">Total biaya</dt>
+      <dd class="tabular mt-0.5 text-sm font-semibold">−{{ formatRupiahShort(total) }}</dd>
+    </div>
+    <div class="text-right">
+      <dt class="text-muted">Laba</dt>
+      <dd
+        class="tabular mt-0.5 text-sm font-bold"
+        :class="profit < 0 ? 'text-danger' : 'text-success'"
+        :title="formatRupiah(profit)"
+      >
+        {{ formatRupiahShort(profit) }}
+      </dd>
+    </div>
+  </dl>
 </template>

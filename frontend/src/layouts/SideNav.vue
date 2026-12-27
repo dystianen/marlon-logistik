@@ -14,7 +14,7 @@ const emit = defineEmits<{ logout: [] }>()
 
 <template>
   <aside
-    class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line/70 bg-surface px-4 py-6 lg:flex"
+    class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col glass !rounded-none border-r !border-y-0 !border-l-0 px-4 py-6 lg:flex"
   >
     <div class="mb-8 flex items-center gap-3 px-2">
       <div class="hero grid size-10 shrink-0 place-items-center !rounded-xl">
