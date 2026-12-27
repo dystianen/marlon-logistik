@@ -103,7 +103,7 @@ function stat(r: ReportDef): string {
         class="card press flex h-full flex-col gap-3 p-4 transition hover:border-primary-200"
       >
         <div class="flex items-start justify-between">
-          <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-800">
+          <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-accent">
             <component :is="r.icon" class="size-5" />
           </span>
           <ChevronRight class="size-4 text-muted" />

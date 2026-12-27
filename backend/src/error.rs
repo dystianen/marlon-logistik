@@ -12,6 +12,8 @@ pub enum AppError {
     /// 401 with a specific message.
     UnauthorizedMsg(String),
     Validation(String),
+    /// 403: signed in, but this user may not do this.
+    Forbidden(String),
     UnsupportedMediaType(String),
     PayloadTooLarge(String),
     TooManyRequests(String),
@@ -97,6 +99,7 @@ impl IntoResponse for AppError {
             ),
             AppError::UnauthorizedMsg(m) => (StatusCode::UNAUTHORIZED, "unauthorized", m),
             AppError::Validation(m) => (StatusCode::UNPROCESSABLE_ENTITY, "validation", m),
+            AppError::Forbidden(m) => (StatusCode::FORBIDDEN, "forbidden", m),
             AppError::UnsupportedMediaType(m) => (
                 StatusCode::UNSUPPORTED_MEDIA_TYPE,
                 "unsupported_media_type",

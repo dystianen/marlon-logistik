@@ -10,9 +10,7 @@ const show = computed(() => !dismissed.value && (canPrompt.value || ios))
 
 <template>
   <div v-if="show" class="card mb-4 flex items-center gap-3 p-3.5 lg:hidden">
-    <span
-      class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-800"
-    >
+    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-50 text-accent">
       <Download class="size-5" />
     </span>
     <div class="min-w-0 flex-1 text-sm">

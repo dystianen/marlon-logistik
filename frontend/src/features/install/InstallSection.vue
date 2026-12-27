@@ -19,7 +19,7 @@ const { installed, canPrompt, ios, install } = useInstall()
       <Download class="size-4" /> Install aplikasi
     </AppButton>
     <div v-else-if="ios" class="flex items-start gap-3 rounded-xl bg-bg p-3 text-sm">
-      <Share class="mt-0.5 size-5 shrink-0 text-primary-700" />
+      <Share class="mt-0.5 size-5 shrink-0 text-accent" />
       <p>
         Di Safari, ketuk <strong>Bagikan</strong>, lalu pilih
         <strong>Tambah ke Layar Utama</strong>.

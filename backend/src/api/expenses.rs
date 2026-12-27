@@ -5,6 +5,7 @@ use axum::{
 };
 
 use super::extract::{ApiJson, ApiQuery, CurrentUser};
+use crate::domain::access::{check_edit, require_admin, Table};
 use crate::{
     domain::{
         audit::{record, snapshot},
@@ -50,6 +51,7 @@ pub async fn rename_category(
     Path(id): Path<i64>,
     ApiJson(input): ApiJson<CategoryInput>,
 ) -> AppResult<Json<Category>> {
+    require_admin(&me)?;
     let mut tx = state.pool.begin().await?;
     let before = expenses::get_category(&mut tx, id).await?;
     let c = expenses::rename_category(&mut tx, id, input).await?;
@@ -72,6 +74,7 @@ pub async fn delete_category(
     State(state): State<AppState>,
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
+    require_admin(&me)?;
     let mut tx = state.pool.begin().await?;
     let c = expenses::delete_category(&mut tx, id).await?;
     record(
@@ -124,6 +127,7 @@ pub async fn update(
     ApiJson(input): ApiJson<ExpenseInput>,
 ) -> AppResult<Json<Expense>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Expenses, id).await?;
     let before = expenses::get(&mut tx, id).await?;
     let e = expenses::update(&mut tx, me.id, id, input).await?;
     record(
@@ -146,6 +150,7 @@ pub async fn delete(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Expenses, id).await?;
     let e = expenses::delete(&mut tx, id).await?;
     record(
         &mut tx,

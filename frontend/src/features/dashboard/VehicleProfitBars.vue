@@ -25,7 +25,7 @@ const max = computed(() => Math.max(1, ...props.rows.map((r) => Math.abs(r.profi
             class="h-full rounded-full"
             :style="{
               width: `${Math.max(4, (Math.abs(r.profit) / max) * 100)}%`,
-              background: r.profit < 0 ? '#C8423B' : TEAL[Math.min(i, 4)],
+              background: r.profit < 0 ? '#FF7D74' : TEAL[Math.min(i, 4)],
             }"
           />
         </div>

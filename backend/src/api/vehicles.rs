@@ -1,3 +1,4 @@
+use crate::domain::access::{check_edit, Table};
 use axum::{
     extract::{Path, State},
     http::StatusCode,
@@ -14,6 +15,7 @@ use crate::{
         maintenances::{self, Maintenance, MaintenanceInput},
         photos::remove_files,
         taxes::{self, DueTax, PayInput, Tax, TaxInput},
+        trips::{self, Trip, TripInput},
         vehicles::{self, Vehicle, VehicleInput},
     },
     error::AppResult,
@@ -40,6 +42,8 @@ pub struct VehicleDetail {
     vehicle: Vehicle,
     maintenances: Vec<Maintenance>,
     taxes: Vec<Tax>,
+    /// Uang jalan; only operational vehicles have any.
+    trips: Vec<Trip>,
 }
 
 pub async fn get(
@@ -51,10 +55,12 @@ pub async fn get(
     let vehicle = vehicles::get(&mut conn, id).await?;
     let maintenances = maintenances::for_vehicle(&mut conn, id).await?;
     let taxes = taxes::for_vehicle(&mut conn, id).await?;
+    let trips = trips::for_vehicle(&mut conn, id).await?;
     Ok(Json(VehicleDetail {
         vehicle,
         maintenances,
         taxes,
+        trips,
     }))
 }
 
@@ -86,6 +92,7 @@ pub async fn update(
     ApiJson(input): ApiJson<VehicleInput>,
 ) -> AppResult<Json<Vehicle>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Vehicles, id).await?;
     let before = vehicles::get(&mut tx, id).await?;
     let v = vehicles::update(&mut tx, me.id, id, input).await?;
     record(
@@ -108,6 +115,7 @@ pub async fn delete(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Vehicles, id).await?;
     let v = vehicles::delete(&mut tx, id).await?;
     record(
         &mut tx,
@@ -152,6 +160,7 @@ pub async fn update_maintenance(
     ApiJson(input): ApiJson<MaintenanceInput>,
 ) -> AppResult<Json<Maintenance>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Maintenances, id).await?;
     let before = maintenances::get(&mut tx, id).await?;
     let m = maintenances::update(&mut tx, me.id, id, input).await?;
     record(
@@ -174,6 +183,7 @@ pub async fn delete_maintenance(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Maintenances, id).await?;
     // Photo rows go with the maintenance (cascade); their files are removed after commit.
     let files = maintenance_photos::files_for(&mut tx, id).await?;
     let m = maintenances::delete(&mut tx, id).await?;
@@ -221,6 +231,7 @@ pub async fn update_tax(
     ApiJson(input): ApiJson<TaxInput>,
 ) -> AppResult<Json<Tax>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::VehicleTaxes, id).await?;
     let before = taxes::get(&mut tx, id).await?;
     let t = taxes::update(&mut tx, me.id, id, input).await?;
     record(
@@ -245,6 +256,10 @@ pub async fn pay_tax(
 ) -> AppResult<Json<Value>> {
     let mut tx = state.pool.begin().await?;
     let before = taxes::get(&mut tx, id).await?;
+    // Paying a due tax is input; changing an already paid one is an edit.
+    if before.paid_date.is_some() {
+        check_edit(&mut tx, &me, Table::VehicleTaxes, id).await?;
+    }
     let t = taxes::pay(&mut tx, me.id, id, input).await?;
     record(
         &mut tx,
@@ -269,6 +284,7 @@ pub async fn delete_tax(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::VehicleTaxes, id).await?;
     let t = taxes::delete(&mut tx, id).await?;
     record(
         &mut tx,
@@ -289,4 +305,72 @@ pub async fn due_taxes(
     State(state): State<AppState>,
 ) -> AppResult<Json<Vec<DueTax>>> {
     Ok(Json(taxes::due(&state.pool, state.today(), None).await?))
+}
+
+pub async fn create_trip(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(vehicle_id): Path<i64>,
+    ApiJson(input): ApiJson<TripInput>,
+) -> AppResult<(StatusCode, Json<Trip>)> {
+    let mut tx = state.pool.begin().await?;
+    let t = trips::create(&mut tx, me.id, vehicle_id, input).await?;
+    record(
+        &mut tx,
+        me.id,
+        "operational_trip",
+        t.id,
+        "create",
+        None,
+        Some(snapshot(&t)?),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(t)))
+}
+
+pub async fn update_trip(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    ApiJson(input): ApiJson<TripInput>,
+) -> AppResult<Json<Trip>> {
+    let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::OperationalTrips, id).await?;
+    let before = trips::get(&mut tx, id).await?;
+    let t = trips::update(&mut tx, me.id, id, input).await?;
+    record(
+        &mut tx,
+        me.id,
+        "operational_trip",
+        id,
+        "update",
+        Some(snapshot(&before)?),
+        Some(snapshot(&t)?),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(Json(t))
+}
+
+pub async fn delete_trip(
+    CurrentUser(me): CurrentUser,
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+) -> AppResult<StatusCode> {
+    let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::OperationalTrips, id).await?;
+    let t = trips::delete(&mut tx, id).await?;
+    record(
+        &mut tx,
+        me.id,
+        "operational_trip",
+        id,
+        "delete",
+        Some(snapshot(&t)?),
+        None,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
 }

@@ -13,11 +13,12 @@ import { formatRupiah, formatRupiahShort } from './rupiah'
 
 Chart.register(BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend)
 Chart.defaults.font.family = "'Poppins', ui-sans-serif, system-ui, sans-serif"
-Chart.defaults.color = '#6B807E'
+Chart.defaults.color = '#C3B8AD'
 
-/** The teal family, darkest first (spec §5). */
-export const TEAL = ['#0B4F4F', '#11696A', '#1A7F7F', '#2A9A98', '#7FC9C0', '#C4E6E1', '#DCEFEC']
-const LOSS = '#C8423B'
+/** Teal family tuned to read on the dark glass, strongest first. */
+export const TEAL = ['#2AB5A8', '#178078', '#8FE0D3', '#5FD0C2', '#C7F3EC', '#1F5F5B', '#E3FAF6']
+const LOSS = '#FF7D74'
+const PROFIT = '#2AB5A8'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
 /** `"2026-12"` → `"Des"`. */
@@ -42,14 +43,14 @@ export function trendChartData(points: MonthPoint[]) {
       {
         label: 'Pendapatan',
         data: points.map((p) => p.revenue),
-        backgroundColor: '#DCEFEC',
+        backgroundColor: 'rgb(255 255 255 / 0.22)',
         borderRadius: 8,
         maxBarThickness: 28,
       },
       {
         label: 'Laba',
         data: points.map((p) => p.netProfit),
-        backgroundColor: points.map((p) => (p.netProfit < 0 ? LOSS : '#11696A')),
+        backgroundColor: points.map((p) => (p.netProfit < 0 ? LOSS : PROFIT)),
         borderRadius: 8,
         maxBarThickness: 28,
       },
@@ -63,6 +64,8 @@ export interface CostBreakdown {
   maintenance: number
   taxes: number
   expenses: number
+  /** Uang jalan of operational vehicles. */
+  trips: number
 }
 
 export function costChartData(b: CostBreakdown) {
@@ -72,8 +75,9 @@ export function costChartData(b: CostBreakdown) {
     ['Maintenance', b.maintenance],
     ['Pajak', b.taxes],
     ['Pengeluaran', b.expenses],
+    ['Uang jalan operasional', b.trips],
   ] as const
-  const colors = [TEAL[0], TEAL[2], TEAL[3], TEAL[4], TEAL[5]]
+  const colors = [TEAL[0], TEAL[2], TEAL[1], TEAL[4], TEAL[3], '#F4B84F']
   const kept = slices.map((s, i) => [s[0], s[1], colors[i]] as const).filter(([, v]) => v > 0)
   if (!kept.length) return null
   return {
@@ -84,7 +88,7 @@ export function costChartData(b: CostBreakdown) {
   }
 }
 
-const tooltipBase = { backgroundColor: '#14302F', padding: 10, cornerRadius: 10 }
+const tooltipBase = { backgroundColor: '#2A2420', padding: 10, cornerRadius: 10 }
 
 export const barOptions: ChartOptions<'bar'> = {
   responsive: true,
@@ -104,7 +108,7 @@ export const barOptions: ChartOptions<'bar'> = {
     x: { grid: { display: false }, border: { display: false } },
     y: {
       border: { display: false },
-      grid: { color: '#EEF3F2' },
+      grid: { color: 'rgb(255 255 255 / 0.08)' },
       ticks: { callback: (v) => formatRupiahShort(Number(v)).replace('Rp ', ''), maxTicksLimit: 5 },
     },
   },

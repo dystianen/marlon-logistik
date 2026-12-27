@@ -163,7 +163,7 @@ fn profit_loss(
         Some(&pl.period),
         &[("Keterangan", 34.0), ("Jumlah (Rp)", 18.0)],
     )?;
-    let lines: [(&str, i64, bool); 10] = [
+    let lines: [(&str, i64, bool); 11] = [
         ("Pendapatan DO", pl.revenue, false),
         ("Modal berangkat", pl.do_costs.departure, false),
         ("Jasa muat", pl.do_costs.loading, false),
@@ -173,6 +173,7 @@ fn profit_loss(
         ("Maintenance", pl.maintenance, false),
         ("Pajak kendaraan", pl.taxes, false),
         ("Pengeluaran bulanan", pl.expenses, false),
+        ("Uang jalan operasional", pl.trips, false),
         ("Laba bersih", pl.net_profit, true),
     ];
     for (label, v, strong) in lines {

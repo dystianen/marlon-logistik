@@ -16,7 +16,7 @@ import UsersSection from './UsersSection.vue'
       <PushSection />
       <BusinessSection />
       <RouterLink to="/history" class="card flex items-center gap-3 p-4 font-semibold">
-        <span class="grid size-9 place-items-center rounded-xl bg-primary-50 text-primary-800">
+        <span class="grid size-9 place-items-center rounded-xl bg-primary-50 text-accent">
           <History class="size-[18px]" />
         </span>
         <span class="flex-1">Riwayat perubahan</span>

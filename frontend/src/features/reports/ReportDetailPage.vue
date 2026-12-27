@@ -50,7 +50,7 @@ const printTitle = computed(() =>
   </PageHeader>
   <RouterLink
     :to="{ path: '/reports', query }"
-    class="no-print -mt-2 mb-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-700"
+    class="no-print -mt-2 mb-4 inline-flex items-center gap-1 text-sm font-semibold text-accent"
   >
     <ChevronLeft class="size-4" />Semua laporan
   </RouterLink>
@@ -60,7 +60,7 @@ const printTitle = computed(() =>
     <ReportPeriodButton v-if="report.period === 'range'" />
     <span
       v-else-if="report.period === 'none'"
-      class="inline-flex h-10 items-center gap-2 rounded-full bg-primary-50 px-4 text-sm font-semibold text-primary-900"
+      class="inline-flex h-10 items-center gap-2 rounded-full bg-primary-50 px-4 text-sm font-semibold text-accent"
     >
       <CalendarDays class="size-4" />Per {{ formatDate(todayIso()) }}
     </span>

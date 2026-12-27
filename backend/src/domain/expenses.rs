@@ -85,6 +85,8 @@ pub struct Expense {
     pub amount: i64,
     pub description: Option<String>,
     pub vehicle: Option<VehicleRef>,
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(sqlx::FromRow)]
@@ -97,6 +99,8 @@ struct Row {
     description: Option<String>,
     vehicle_id: Option<i64>,
     plate: Option<String>,
+    #[sqlx(flatten)]
+    meta: crate::domain::access::Meta,
 }
 
 impl From<Row> for Expense {
@@ -114,12 +118,13 @@ impl From<Row> for Expense {
                 .vehicle_id
                 .zip(r.plate)
                 .map(|(id, plate)| VehicleRef { id, plate }),
+            meta: r.meta,
         }
     }
 }
 
 const SELECT: &str = "SELECT e.id, e.date, e.category_id, c.name AS category_name, e.amount, \
-     e.description, e.vehicle_id, v.plate FROM expenses e \
+     e.description, e.vehicle_id, v.plate, e.created_by, e.created_at FROM expenses e \
      JOIN expense_categories c ON c.id = e.category_id \
      LEFT JOIN vehicles v ON v.id = e.vehicle_id";
 

@@ -178,7 +178,7 @@ const actions = [
           @click="a.run"
         >
           <span
-            class="grid size-10 place-items-center rounded-2xl bg-primary-50 text-primary-800 sm:size-11"
+            class="grid size-10 place-items-center rounded-2xl bg-primary-50 text-accent sm:size-11"
           >
             <component :is="a.icon" class="size-5" />
           </span>
@@ -246,7 +246,7 @@ const actions = [
     <section class="card p-4" :class="d?.taxesDue.length ? 'lg:col-span-7' : 'lg:col-span-12'">
       <div class="mb-2 flex items-center justify-between">
         <h2 class="text-sm font-bold">DO terbaru</h2>
-        <RouterLink to="/orders" class="text-sm font-semibold text-primary-700">Semua</RouterLink>
+        <RouterLink to="/orders" class="text-sm font-semibold text-accent">Semua</RouterLink>
       </div>
       <p v-if="!d?.recentOrders.length" class="py-6 text-center text-sm text-muted">
         Belum ada DO.
@@ -321,7 +321,7 @@ const actions = [
         class="flex items-center gap-3 rounded-2xl bg-bg p-3.5 text-left hover:bg-primary-50"
         @click="chooseCost(c.k)"
       >
-        <span class="grid size-11 place-items-center rounded-xl bg-surface text-primary-800">
+        <span class="grid size-11 place-items-center rounded-xl bg-surface text-accent">
           <component :is="c.i" class="size-5" />
         </span>
         <span>

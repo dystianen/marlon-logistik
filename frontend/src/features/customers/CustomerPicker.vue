@@ -68,13 +68,13 @@ function onBlur() {
             @mousedown.prevent="choose({ id: c.id, name: c.name })"
           >
             {{ c.name }}
-            <Check v-if="model.id === c.id" class="size-4 text-primary-700" />
+            <Check v-if="model.id === c.id" class="size-4 text-accent" />
           </button>
         </li>
         <li v-if="query && !exact">
           <button
             type="button"
-            class="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-[15px] font-semibold text-primary-800 hover:bg-primary-50"
+            class="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-[15px] font-semibold text-accent hover:bg-primary-50"
             @mousedown.prevent="choose({ id: null, name: model.name.trim() })"
           >
             <UserPlus class="size-4" />

@@ -5,7 +5,9 @@ import AppButton from '@/shared/ui/AppButton.vue'
 import AppInput from '@/shared/ui/AppInput.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
 import { useSettings, useSettingsMutations } from './api'
+import { useAuth } from '@/features/auth/store'
 
+const auth = useAuth()
 const { data } = useSettings()
 const form = reactive({ businessName: '', address: '', phone: '' })
 watch(
@@ -42,10 +44,15 @@ function submit() {
     <p class="mb-4 text-sm text-muted">Dipakai sebagai kop laporan yang dicetak dan file Excel.</p>
     <form class="flex flex-col gap-4" @submit.prevent="submit">
       <FormAlert :message="error" />
-      <AppInput v-model="form.businessName" label="Nama usaha" required />
-      <AppInput v-model="form.address" label="Alamat" multiline />
-      <AppInput v-model="form.phone" label="Telepon" inputmode="tel" />
-      <AppButton type="submit" :loading="busy" class="self-start">Simpan</AppButton>
+      <fieldset :disabled="!auth.isAdmin" class="flex flex-col gap-4 disabled:opacity-70">
+        <AppInput v-model="form.businessName" label="Nama usaha" required />
+        <AppInput v-model="form.address" label="Alamat" multiline />
+        <AppInput v-model="form.phone" label="Telepon" inputmode="tel" />
+      </fieldset>
+      <AppButton v-if="auth.isAdmin" type="submit" :loading="busy" class="self-start">
+        Simpan
+      </AppButton>
+      <p v-else class="text-xs text-muted">Hanya Admin yang bisa mengubah data usaha.</p>
     </form>
   </section>
 </template>

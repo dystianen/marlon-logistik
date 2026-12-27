@@ -1,3 +1,4 @@
+use crate::domain::access::{check_edit, Table};
 use axum::{
     extract::{Path, State},
     http::StatusCode,
@@ -56,6 +57,7 @@ pub async fn update(
     ApiJson(input): ApiJson<CustomerInput>,
 ) -> AppResult<Json<Customer>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Customers, id).await?;
     let before = customers::get(&mut tx, id).await?;
     let c = customers::update(&mut tx, me.id, id, input).await?;
     record(
@@ -78,6 +80,7 @@ pub async fn delete(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Customers, id).await?;
     let c = customers::delete(&mut tx, id).await?;
     record(
         &mut tx,

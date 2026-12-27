@@ -6,6 +6,7 @@ import type {
   Maintenance,
   Tax,
   TaxKind,
+  Trip,
   Vehicle,
   VehicleCategory,
   VehicleDetail,
@@ -18,6 +19,13 @@ export interface VehicleInput {
   notes: string | null
   active: boolean
   category: VehicleCategory
+}
+
+export interface TripInput {
+  date: string
+  destination: string
+  amount: number
+  notes: string | null
 }
 
 export interface MaintenanceInput {
@@ -120,5 +128,21 @@ export function useVehicleMutations() {
       ...opts,
     }),
     removeTax: useMutation({ mutationFn: (id: number) => api('DELETE', `/taxes/${id}`), ...opts }),
+    saveTrip: useMutation({
+      mutationFn: ({
+        vehicleId,
+        id,
+        input,
+      }: {
+        vehicleId: number
+        id?: number
+        input: TripInput
+      }) =>
+        id
+          ? api<Trip>('PATCH', `/trips/${id}`, input)
+          : api<Trip>('POST', `/vehicles/${vehicleId}/trips`, input),
+      ...opts,
+    }),
+    removeTrip: useMutation({ mutationFn: (id: number) => api('DELETE', `/trips/${id}`), ...opts }),
   }
 }

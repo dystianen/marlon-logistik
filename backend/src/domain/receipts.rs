@@ -37,6 +37,8 @@ pub struct ReceiptView {
     pub notes: Option<String>,
     pub items: Vec<ReceiptItem>,
     pub photos: Vec<PhotoRef>,
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(sqlx::FromRow)]
@@ -48,6 +50,8 @@ struct ReceiptRow {
     unloading_fee: i64,
     delivery_note_number: Option<String>,
     notes: Option<String>,
+    #[sqlx(flatten)]
+    meta: crate::domain::access::Meta,
 }
 
 #[derive(Debug, Deserialize)]
@@ -73,8 +77,8 @@ pub struct ReceiptInput {
 /// The receipt of order `do_id`, or `None`.
 pub async fn find(conn: &mut PgConnection, do_id: i64) -> AppResult<Option<ReceiptView>> {
     let row: Option<ReceiptRow> = sqlx::query_as(
-        "SELECT id, do_id, date, receiver_name, unloading_fee, delivery_note_number, notes \
-         FROM receipts WHERE do_id = $1",
+        "SELECT id, do_id, date, receiver_name, unloading_fee, delivery_note_number, notes, \
+         created_by, created_at FROM receipts WHERE do_id = $1",
     )
     .bind(do_id)
     .fetch_optional(&mut *conn)
@@ -112,6 +116,7 @@ pub async fn find(conn: &mut PgConnection, do_id: i64) -> AppResult<Option<Recei
                 url: format!("/api/photos/{id}"),
             })
             .collect(),
+        meta: r.meta,
     }))
 }
 

@@ -9,11 +9,13 @@ import AppLogo from '@/shared/ui/AppLogo.vue'
 import BottomNav from './BottomNav.vue'
 import PageView from './PageView.vue'
 import SideNav from './SideNav.vue'
+import { useSidebar } from './useSidebar'
 
 const auth = useAuth()
 const router = useRouter()
 const scrolled = ref(false)
 const businessName = useBusinessName()
+const sidebar = useSidebar()
 const onScroll = () => (scrolled.value = window.scrollY > 8)
 onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
@@ -26,7 +28,7 @@ async function logout() {
 
 <template>
   <div class="relative isolate flex min-h-dvh">
-    <!-- Same truck photo as the login page, washed out so content stays readable. -->
+    <!-- Same truck photo as the login page, under a warm dark shade so light text stays readable. -->
     <img
       :src="truckPhoto"
       alt=""
@@ -35,7 +37,11 @@ async function logout() {
     />
     <div class="app-wash pointer-events-none fixed inset-0 -z-10 print:hidden" aria-hidden="true" />
     <SideNav @logout="logout" />
-    <div class="min-w-0 flex-1">
+    <!-- Room for the floating sidebar (lg and up). -->
+    <div
+      class="min-w-0 flex-1 transition-[padding] duration-(--duration-base) ease-out"
+      :class="sidebar.expanded.value ? 'lg:pl-[272px]' : 'lg:pl-[104px]'"
+    >
       <header
         class="app-topbar sticky top-0 z-30 transition-all"
         :class="
@@ -65,15 +71,18 @@ async function logout() {
 <style scoped>
 .app-photo {
   object-position: 50% 70%;
-  filter: blur(1px);
-  transform: scale(1.02); /* hides the blurred edge */
+  filter: blur(2px) saturate(0.85) sepia(0.15);
+  transform: scale(1.03); /* hides the blurred edge */
 }
+/* Warm graphite shade, darker at the top and edges where text sits. */
 .app-wash {
-  background: linear-gradient(
-    180deg,
-    rgb(246 248 248 / 0.86) 0%,
-    rgb(238 245 244 / 0.62) 40%,
-    rgb(238 245 244 / 0.7) 100%
-  );
+  background:
+    linear-gradient(
+      180deg,
+      rgb(26 21 18 / 0.9) 0%,
+      rgb(30 24 20 / 0.7) 45%,
+      rgb(26 21 18 / 0.86) 100%
+    ),
+    radial-gradient(ellipse 120% 100% at 50% 40%, transparent 45%, rgb(0 0 0 / 0.4) 100%);
 }
 </style>

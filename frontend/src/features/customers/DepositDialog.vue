@@ -14,7 +14,9 @@ import FormAlert from '@/shared/ui/FormAlert.vue'
 import Modal from '@/shared/ui/Modal.vue'
 import RupiahInput from '@/shared/ui/RupiahInput.vue'
 import { useDepositMutations, useDeposits } from './api'
+import { useAuth } from '@/features/auth/store'
 
+const auth = useAuth()
 const props = defineProps<{ customer: Customer | null }>()
 const open = defineModel<boolean>({ required: true })
 
@@ -143,6 +145,7 @@ async function remove() {
                 </p>
               </div>
               <button
+                v-if="auth.canEdit(d)"
                 type="button"
                 class="grid size-8 place-items-center rounded-full text-muted hover:bg-bg"
                 aria-label="Ubah deposit"
@@ -151,6 +154,7 @@ async function remove() {
                 <Pencil class="size-4" />
               </button>
               <button
+                v-if="auth.canEdit(d)"
                 type="button"
                 class="grid size-8 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
                 aria-label="Hapus deposit"

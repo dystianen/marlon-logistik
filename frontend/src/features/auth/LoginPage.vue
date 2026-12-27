@@ -138,22 +138,22 @@ async function signIn() {
   background:
     linear-gradient(
       180deg,
-      rgb(4 38 38 / 0.85) 0%,
-      rgb(4 38 38 / 0.35) 50%,
-      rgb(4 38 38 / 0.6) 100%
+      rgb(26 21 18 / 0.85) 0%,
+      rgb(26 21 18 / 0.35) 50%,
+      rgb(26 21 18 / 0.6) 100%
     ),
-    linear-gradient(90deg, rgb(4 38 38 / 0.55) 0%, transparent 70%);
+    linear-gradient(90deg, rgb(26 21 18 / 0.55) 0%, transparent 70%);
 }
 
 /* Frosted glass over the photo. */
 .glass-card {
-  background: rgb(255 255 255 / 0.62);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.65);
+  background: rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 0.16);
   box-shadow:
-    0 24px 60px -20px rgb(0 0 0 / 0.45),
-    inset 0 1px 0 rgb(255 255 255 / 0.7);
+    0 24px 60px -20px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 .glass-dark {
   background: rgb(255 255 255 / 0.14);

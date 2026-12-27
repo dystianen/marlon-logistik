@@ -10,7 +10,7 @@ defineProps<{ tone: Tone; label: string }>()
     :class="{
       'bg-bg text-muted': tone === 'neutral',
       'bg-info-soft text-info': tone === 'info',
-      'bg-primary-100 text-primary-900': tone === 'primary',
+      'bg-primary-100 text-accent': tone === 'primary',
       'bg-success-soft text-success': tone === 'success',
       'bg-warning-soft text-warning': tone === 'warning',
       'bg-danger-soft text-danger': tone === 'danger',

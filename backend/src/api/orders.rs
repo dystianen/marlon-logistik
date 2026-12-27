@@ -1,3 +1,4 @@
+use crate::domain::access::{check_edit, Table};
 use axum::{
     extract::{Path, State},
     http::StatusCode,
@@ -101,6 +102,7 @@ pub async fn update(
     ApiJson(input): ApiJson<OrderInput>,
 ) -> AppResult<Json<OrderView>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Orders, id).await?;
     orders::lock_stored_status(&mut tx, id).await?;
     let before = orders::get(&mut tx, id).await?;
     let created = orders::update(&mut tx, me.id, id, input).await?;
@@ -155,6 +157,7 @@ pub async fn cancel(
     ApiJson(body): ApiJson<CancelBody>,
 ) -> AppResult<Json<OrderView>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Orders, id).await?;
     let before = orders::get(&mut tx, id).await?;
     let o = orders::cancel(&mut tx, me.id, id, &body.reason).await?;
     record(
@@ -177,6 +180,7 @@ pub async fn delete(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Orders, id).await?;
     let files = photos::files_for_order(&mut tx, id).await?;
     let o = orders::delete(&mut tx, id).await?;
     record(

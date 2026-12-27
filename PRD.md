@@ -10,7 +10,7 @@
 
 Usaha angkutan truk saat ini mencatat armada, biaya, dan DO secara manual. Pemilik ingin tahu **untung-rugi per DO, per truk, dan per bulan** tanpa merekap dari nota dan buku.
 
-Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data dari HP di lapangan, admin mengecek dan melengkapi dari desktop. Keduanya punya akses yang sama.
+Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data dari HP di lapangan, admin mengecek dan melengkapi dari desktop. Ada dua tipe user: Admin dan Staf (lihat bagian 2).
 
 ### Kebutuhan asli (catatan pemilik)
 1. Unit kendaraan
@@ -35,7 +35,7 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 - Laporan laba-rugi bulanan, per truk, dan per DO yang bisa dicetak (PDF) dan diekspor ke Excel.
 
 ### Non-goals (tidak dikerjakan di versi ini)
-- Akun untuk sopir, peran, atau langkah persetujuan.
+- Akun untuk sopir atau langkah persetujuan.
 - Lebih dari satu perusahaan (multi-tenant).
 - Integrasi dengan sistem surat jalan yang sudah ada. Di sini cukup nomor dan foto surat jalan.
 - Pembuatan faktur atau invoice, akuntansi berpasangan (debit/kredit), atau pajak usaha (PPN/PPh).
@@ -56,7 +56,13 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 | Pemilik | HP | Membuat DO, menandai berangkat, mencatat penerimaan dan foto surat jalan, mencatat biaya di lapangan |
 | Admin | Desktop | Mengecek dan merapikan data, mencatat pembayaran, pengeluaran bulanan, dan mencetak laporan |
 
-- Akses keduanya **sama persis**. Tidak ada peran.
+- Ada dua **tipe user**:
+  - **Admin**: bisa semua, termasuk mengubah dan menghapus data lama, mengelola pengguna, dan mengubah pengaturan.
+  - **Staf**: bisa input semua jenis data dan melihat semua data, termasuk laporan dan laba. Staf hanya bisa **mengubah atau menghapus data yang ia input sendiri, dalam 24 jam** sejak data dibuat. Setelah itu data terkunci dan hanya Admin yang bisa mengubahnya.
+- Langkah alur kerja tetap boleh dilakukan Staf pada data siapa pun: menandai DO berangkat, mencatat penerimaan pertama kali, mencatat pembayaran atau deposit, membayar pajak yang belum lunas, dan menambah foto. Membatalkan DO, mengubah penerimaan yang sudah ada, dan menghapus foto dihitung sebagai mengubah data.
+- Hanya Admin yang bisa menambah atau menghapus pengguna, mengubah tipe user, mengganti password pengguna lain, mengubah data usaha, serta mengubah nama atau menghapus kategori pengeluaran. Admin tidak bisa mengubah tipe akunnya sendiri, jadi selalu ada minimal satu Admin.
+- Pengguna lama otomatis menjadi Admin. Pengguna baru defaultnya Staf.
+- Aturan ini dijaga di server (403). Di aplikasi, tombol ubah dan hapus disembunyikan untuk data yang sudah terkunci.
 - Login dengan **email + password**. Hanya email yang terdaftar di daftar pengguna yang bisa masuk. Pengguna pertama diambil dari env `INITIAL_USER_EMAILS` dengan password awal dari `INITIAL_PASSWORD`. Setelah itu daftar pengguna dan password dikelola di halaman Pengaturan.
 - Semua perubahan tercatat di **riwayat perubahan**: siapa, kapan, data apa, dan nilai sebelum dan sesudahnya.
 
@@ -69,12 +75,21 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 - **Tipe armada:** **Lintas** (truk pengangkut, dipakai di DO; default) atau **Operasional** (kendaraan untuk keperluan operasional, **tidak pernah dipakai di DO**). Kendaraan operasional tetap punya maintenance, pajak, dan pengeluaran. Di laporan per truk dan halaman detailnya, kendaraan operasional hanya menampilkan biaya. Kendaraan yang sudah punya DO tidak bisa diubah menjadi operasional.
 - Truk yang nonaktif atau operasional tidak muncul di pilihan DO baru, tapi datanya tetap ada di laporan.
 - Halaman daftar kendaraan dipisah menjadi dua bagian: **Lintas** dan **Operasional**, masing-masing dengan jumlahnya. Filter Aktif/Semua berlaku untuk keduanya.
-- Halaman detail truk berisi riwayat maintenance, pajak, daftar DO, dan ringkasan laba truk itu.
+- Halaman detail truk berisi riwayat maintenance, pajak, daftar DO, dan ringkasan laba truk itu. Kendaraan operasional tidak punya tab DO, tapi punya tab **Uang jalan** (lihat 3.2a).
 
 ### 3.2 Maintenance dan biayanya (poin 2 dan 3)
 - Satu catatan berisi: truk, tanggal, **keterangan** (mis. "ganti oli + filter"), **biaya** (Rp), nama bengkel (opsional), odometer (opsional).
 - Biaya maintenance masuk ke laporan sebagai biaya truk tersebut, sesuai tanggalnya.
 - **Foto nota/bukti** (boleh lebih dari satu) bisa dilampirkan ke catatan maintenance. Aturan fotonya sama dengan foto surat jalan: dikompres di HP, disimpan private, hanya bisa dibuka lewat API yang butuh login, dan ikut terhapus kalau catatan maintenance dihapus. Saat mencatat maintenance baru, form tetap terbuka setelah disimpan supaya foto bisa langsung ditambahkan.
+
+### 3.2a Uang jalan kendaraan operasional
+- Khusus kendaraan **operasional**. Satu catatan berisi: tanggal, **tujuan**, **uang jalan** (Rp), dan catatan (opsional). Dicatat dari tab **Uang jalan** di detail kendaraan, di samping tab Pajak.
+- Truk lintas tidak memakai ini, karena uang jalannya sudah tercatat sebagai modal berangkat di DO. Kendaraan yang sudah punya catatan uang jalan tidak bisa diubah menjadi lintas.
+- Uang jalan dihitung sebagai biaya sesuai tanggalnya:
+  - Laba rugi: baris sendiri, **Uang jalan operasional**.
+  - Laporan per truk dan rekap tahunan: masuk ke kolom Pengeluaran.
+  - Laporan pengeluaran: kelompok sendiri, **Uang jalan operasional** ("Ke <tujuan>").
+  - Beranda: irisan sendiri di grafik biaya.
 
 ### 3.3 Pajak kendaraan (poin 4)
 - Satu catatan berisi: truk, jenis (**STNK tahunan**, **STNK 5 tahunan**, **KIR**, Lainnya), tanggal jatuh tempo, tanggal bayar (kosong = belum bayar), biaya.
@@ -166,6 +181,7 @@ Pendapatan DO                         (harga DO, menurut tanggal DO)
 − Maintenance                         (menurut tanggal maintenance)
 − Pajak kendaraan                     (menurut tanggal bayar)
 − Pengeluaran bulanan                 (menurut tanggal pengeluaran)
+− Uang jalan operasional              (menurut tanggal jalan)
 = Laba bersih
 ```
 Untuk DO yang batal, harganya tidak dihitung, tapi modal berangkat dan jasa muatnya tetap masuk biaya DO. DO yang belum diterima tetap dihitung, dengan catatan jumlah DO yang labanya masih sementara.
@@ -199,22 +215,26 @@ Untuk DO yang batal, harganya tidak dihitung, tapi modal berangkat dan jasa muat
 - **Desktop (≥ 1024px):** sidebar kiri, tabel lebar dengan filter, pencarian, dan sorting. Detail dibuka di panel atau halaman.
 - **PWA:** bisa di-install ke layar utama HP, seperti cash-tracker.
 
-### 4.2 Sistem warna (dari referensi pemilik)
-| Token | Nilai awal | Pemakaian |
-|---|---|---|
-| `primary-900` | `#0B4F4F` | Kartu utama, header, tombol utama |
-| `primary-700` | `#11696A` | Hover, ikon aktif |
-| `primary-100` | `#DCEFEC` | Latar chip dan badge |
-| `bg` | `#EEF5F4` | Latar halaman (mint/abu sangat muda) |
-| `surface` | `#FFFFFF` | Kartu |
-| `text` | `#14302F` | Teks utama |
-| `muted` | `#6B807E` | Teks sekunder |
-| `success` / `warning` / `danger` | hijau / kuning-oranye / merah | Status lunas, jatuh tempo, selisih atau batal |
+### 4.2 Sistem warna (tema gelap warm, mengikuti cash-tracker)
+Latar aplikasi adalah foto truk (sama dengan halaman login) di bawah overlay graphite kecokelatan (warm, tidak terlalu hijau). Panel memakai kaca putih transparan, dan teks berwarna terang. Teal tetap jadi warna merek di tombol, pill, dan kartu utama. Token ada di `frontend/src/styles/main.css`.
 
-- Kartu putih dengan sudut membulat besar (16–20px) dan bayangan lembut.
-- Kartu utama teal gelap dengan teks putih.
-- Ikon garis tipis (lucide), dengan tombol panah bulat di kartu yang bisa diklik.
-- Font sans-serif yang bersih.
+| Token | Nilai | Pemakaian |
+|---|---|---|
+| `primary-900` | `#138078` | Tombol utama, pill aktif (teks putih) |
+| `primary-100` / `primary-50` | mint transparan | Latar chip, badge, tombol sekunder |
+| `accent` | `#8FE3D4` | Teks/ikon teal di atas panel gelap |
+| `canvas` | `#1B1714` | Latar dasar di bawah foto |
+| `bg` | putih 7% | Isian halus di dalam kartu |
+| `surface` | `#2A2420` | Panel solid: modal, sheet, tooltip |
+| `ink` | `#F7F2EC` | Teks utama |
+| `muted` | `#C3B8AD` | Teks sekunder |
+| `success` / `warning` / `danger` | hijau / kuning-oranye / merah terang | Status lunas, jatuh tempo, selisih atau batal |
+
+- Kartu (`card`): kaca putih transparan dengan blur, sudut membulat besar (20px).
+- Kartu utama (`hero`): gradasi teal dengan teks putih.
+- Sidebar desktop: panel kaca mengambang yang bisa dilebarkan atau diciutkan. Pill putih bergeser ke menu aktif.
+- Print/PDF memakai palet terang, jadi kertasnya tetap putih dengan teks hitam.
+- Ikon garis tipis (lucide), font Poppins.
 
 Desain detail layar HP dan desktop diserahkan ke builder, mengikuti arah ini.
 
@@ -250,11 +270,12 @@ Desain detail layar HP dan desktop diserahkan ke builder, mengikuti arah ini.
 ## 6. Model Data (gambaran)
 
 ```
-users              id, email (unik), name, created_at
+users              id, email (unik), name, role (admin|staf), created_at
 sessions           id, user_id, expires_at
 vehicles           id, plate (unik), kind, year, notes, active, category (lintas|operasional)
 maintenances       id, vehicle_id, date, description, cost, workshop, odometer
 maintenance_photos id, maintenance_id, file_name, content_type, size, created_at, created_by
+operational_trips  id, vehicle_id, date, destination, amount, notes
 vehicle_taxes      id, vehicle_id, kind, due_date, paid_date, cost
 customers          id, name, phone, address
 customer_deposits  id, customer_id, date, amount, method, notes

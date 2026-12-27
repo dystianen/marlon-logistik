@@ -71,7 +71,7 @@ fn base_sql() -> String {
         "SELECT ov.*, {STATUS_SQL} AS status FROM ( \
            SELECT o.id, o.number, o.date, o.vehicle_id, v.plate, o.customer_id, \
                   c.name AS customer_name, o.origin, o.destination, o.price, o.departure_cost, \
-                  o.loading_fee, o.status AS stored_status, o.cancel_reason, o.notes, o.created_at, \
+                  o.loading_fee, o.status AS stored_status, o.cancel_reason, o.notes, o.created_at, o.created_by, \
                   {SUMMARY_COLS} \
            FROM delivery_orders o \
            JOIN vehicles v ON v.id = o.vehicle_id \
@@ -102,6 +102,8 @@ struct OrderRow {
     has_receipt: bool,
     paid: i64,
     has_shortage: bool,
+    #[sqlx(flatten)]
+    meta: crate::domain::access::Meta,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -151,6 +153,8 @@ pub struct OrderView {
     pub cancel_reason: Option<String>,
     pub notes: Option<String>,
     pub has_shortage: bool,
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 impl OrderView {
@@ -188,6 +192,7 @@ impl OrderView {
             cancel_reason: r.cancel_reason,
             notes: r.notes,
             has_shortage: r.has_shortage,
+            meta: r.meta,
         }
     }
 }

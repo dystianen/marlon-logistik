@@ -7,6 +7,7 @@ use axum::{
 };
 
 use super::extract::{ApiJson, CurrentUser};
+use crate::domain::access::{check_edit, check_receipt_edit, Table};
 use crate::{
     domain::{
         audit::{record, snapshot},
@@ -38,6 +39,7 @@ pub async fn put(
     ApiJson(input): ApiJson<ReceiptInput>,
 ) -> AppResult<Json<ReceiptView>> {
     let mut tx = state.pool.begin().await?;
+    check_receipt_edit(&mut tx, &me, do_id).await?;
     let customer_id = orders::get(&mut tx, do_id).await?.customer.id;
     // Customer before order, the same lock order as adding a deposit.
     deposits::lock_customer(&mut tx, customer_id).await?;
@@ -81,6 +83,7 @@ pub async fn delete(
     Path(do_id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_receipt_edit(&mut tx, &me, do_id).await?;
     let (r, files) = receipts::delete(&mut tx, do_id).await?;
     record(
         &mut tx,
@@ -156,6 +159,7 @@ pub async fn delete_photo(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::ReceiptPhotos, id).await?;
     let p = photos::delete(&mut tx, id).await?;
     record(
         &mut tx,

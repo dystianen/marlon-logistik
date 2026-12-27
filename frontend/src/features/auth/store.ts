@@ -1,7 +1,10 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api, ApiError } from '@/shared/api/client'
-import type { User } from '@/shared/api/types'
+import type { Owned, User } from '@/shared/api/types'
+
+/** Staf may change their own records for this long. Matches the backend. */
+export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000
 
 export const useAuth = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -25,10 +28,22 @@ export const useAuth = defineStore('auth', () => {
     checked.value = true
   }
 
+  const isAdmin = computed(() => user.value?.role === 'admin')
+
+  /**
+   * Whether the signed-in user may change or delete `rec`: admins always, staf only for
+   * records they added themselves in the last 24 hours. The server enforces the same rule.
+   */
+  function canEdit(rec: Owned | null | undefined): boolean {
+    if (isAdmin.value) return true
+    if (!rec || !user.value || rec.createdBy !== user.value.id || !rec.createdAt) return false
+    return Date.now() - Date.parse(rec.createdAt) < EDIT_WINDOW_MS
+  }
+
   async function logout() {
     await api('POST', '/auth/logout')
     setUser(null)
   }
 
-  return { user, checked, ensure, setUser, logout }
+  return { user, checked, isAdmin, canEdit, ensure, setUser, logout }
 })

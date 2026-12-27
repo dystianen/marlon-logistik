@@ -25,7 +25,7 @@ describe('chart data', () => {
     expect(d.labels).toEqual(['Nov', 'Des'])
     expect(d.datasets[0].label).toBe('Pendapatan')
     expect(d.datasets[1].label).toBe('Laba')
-    expect(d.datasets[1].backgroundColor).toEqual(['#11696A', '#C8423B'])
+    expect(d.datasets[1].backgroundColor).toEqual(['#2AB5A8', '#FF7D74'])
   })
   it('drops empty cost slices and returns null when all are zero', () => {
     const d = costChartData({
@@ -34,10 +34,11 @@ describe('chart data', () => {
       maintenance: 750000,
       taxes: 0,
       expenses: 0,
+      trips: 120000,
     })
-    expect(d?.labels).toEqual(['Modal berangkat', 'Maintenance'])
+    expect(d?.labels).toEqual(['Modal berangkat', 'Maintenance', 'Uang jalan operasional'])
     expect(
-      costChartData({ departure: 0, handling: 0, maintenance: 0, taxes: 0, expenses: 0 }),
+      costChartData({ departure: 0, handling: 0, maintenance: 0, taxes: 0, expenses: 0, trips: 0 }),
     ).toBeNull()
   })
 })

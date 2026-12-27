@@ -11,7 +11,9 @@ import Modal from '@/shared/ui/Modal.vue'
 import PhotoPicker from '@/shared/ui/PhotoPicker.vue'
 import RupiahInput from '@/shared/ui/RupiahInput.vue'
 import { useVehicle, useVehicleMutations } from './api'
+import { useAuth } from '@/features/auth/store'
 
+const auth = useAuth()
 const props = defineProps<{ vehicleId: number; item?: Maintenance | null }>()
 const open = defineModel<boolean>({ required: true })
 
@@ -32,6 +34,8 @@ const savedId = ref<number | null>(null)
 const photos = computed(
   () => vehicle.value?.maintenances.find((x) => x.id === savedId.value)?.photos ?? [],
 )
+/** Staf can still attach photos to a record they may no longer change. */
+const locked = computed(() => !!props.item && !auth.canEdit(props.item))
 const refresh = () => qc.invalidateQueries({ queryKey: ['vehicles'] })
 
 watch(open, (v) => {
@@ -77,6 +81,10 @@ async function submit() {
   <Modal v-model="open" :title="savedId ? 'Ubah maintenance' : 'Catat maintenance'">
     <form id="maintenance-form" class="flex flex-col gap-4" @submit.prevent="submit">
       <FormAlert :message="error" />
+      <p v-if="locked" class="rounded-xl bg-warning-soft px-3 py-2.5 text-xs text-warning">
+        Data ini sudah terkunci, jadi hanya Admin yang bisa mengubahnya. Foto nota masih bisa
+        ditambahkan.
+      </p>
       <AppInput v-model="form.date" type="date" label="Tanggal" required />
       <AppInput
         v-model="form.description"
@@ -107,7 +115,7 @@ async function submit() {
     <template #footer>
       <div class="flex gap-2">
         <AppButton
-          v-if="savedId && !item"
+          v-if="(savedId && !item) || locked"
           variant="secondary"
           size="lg"
           class="flex-1"
@@ -115,7 +123,14 @@ async function submit() {
         >
           Selesai
         </AppButton>
-        <AppButton type="submit" form="maintenance-form" size="lg" class="flex-1" :loading="busy">
+        <AppButton
+          v-if="!locked"
+          type="submit"
+          form="maintenance-form"
+          size="lg"
+          class="flex-1"
+          :loading="busy"
+        >
           Simpan
         </AppButton>
       </div>

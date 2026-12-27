@@ -6,7 +6,9 @@ import { useSubmit } from '@/shared/lib/useSubmit'
 import AppButton from '@/shared/ui/AppButton.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
 import { inputClass } from '@/shared/ui/inputClass'
+import { useAuth } from '@/features/auth/store'
 
+const auth = useAuth()
 const { data } = useCategories()
 const { saveCategory, removeCategory } = useExpenseMutations()
 const { busy, error, run } = useSubmit()
@@ -48,7 +50,7 @@ function remove(id: number) {
           />
           <button
             type="button"
-            class="grid size-9 place-items-center rounded-full text-primary-800 hover:bg-primary-50"
+            class="grid size-9 place-items-center rounded-full text-accent hover:bg-primary-50"
             aria-label="Simpan"
             @click="rename(c.id)"
           >
@@ -65,22 +67,24 @@ function remove(id: number) {
         </template>
         <template v-else>
           <span class="flex-1 text-sm font-medium">{{ c.name }}</span>
-          <button
-            type="button"
-            class="grid size-9 place-items-center rounded-full text-muted hover:bg-bg"
-            aria-label="Ubah"
-            @click="((editingId = c.id), (editName = c.name))"
-          >
-            <Pencil class="size-4" />
-          </button>
-          <button
-            type="button"
-            class="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
-            aria-label="Hapus"
-            @click="remove(c.id)"
-          >
-            <Trash2 class="size-4" />
-          </button>
+          <template v-if="auth.isAdmin">
+            <button
+              type="button"
+              class="grid size-9 place-items-center rounded-full text-muted hover:bg-bg"
+              aria-label="Ubah"
+              @click="((editingId = c.id), (editName = c.name))"
+            >
+              <Pencil class="size-4" />
+            </button>
+            <button
+              type="button"
+              class="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
+              aria-label="Hapus"
+              @click="remove(c.id)"
+            >
+              <Trash2 class="size-4" />
+            </button>
+          </template>
         </template>
       </li>
     </ul>

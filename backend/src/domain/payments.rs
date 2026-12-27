@@ -17,6 +17,9 @@ pub struct Payment {
     pub amount: i64,
     pub method: String,
     pub notes: Option<String>,
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(Debug, Deserialize)]
@@ -28,7 +31,7 @@ pub struct PaymentInput {
     pub notes: Option<String>,
 }
 
-const COLS: &str = "id, do_id, date, amount, method, notes";
+const COLS: &str = "id, do_id, date, amount, method, notes, created_by, created_at";
 const METHODS: [&str; 3] = ["transfer", "tunai", "lainnya"];
 
 pub async fn for_order(conn: &mut PgConnection, do_id: i64) -> AppResult<Vec<Payment>> {

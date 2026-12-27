@@ -17,6 +17,9 @@ pub struct Maintenance {
     /// Filled by [`for_vehicle`]; empty elsewhere.
     #[sqlx(skip)]
     pub photos: Vec<crate::domain::receipts::PhotoRef>,
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(Debug, Deserialize)]
@@ -29,7 +32,8 @@ pub struct MaintenanceInput {
     pub odometer: Option<i32>,
 }
 
-const COLS: &str = "id, vehicle_id, date, description, cost, workshop, odometer";
+const COLS: &str =
+    "id, vehicle_id, date, description, cost, workshop, odometer, created_by, created_at";
 
 pub async fn for_vehicle(conn: &mut PgConnection, vehicle_id: i64) -> AppResult<Vec<Maintenance>> {
     let mut list: Vec<Maintenance> = sqlx::query_as(&format!(

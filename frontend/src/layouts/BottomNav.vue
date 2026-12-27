@@ -26,7 +26,7 @@ const active = computed(() => BOTTOM.findIndex((i) => isActive(i.to, route.path)
         <RouterLink
           :to="item.to"
           class="press relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold"
-          :class="isActive(item.to, route.path) ? 'text-primary-900' : 'text-muted'"
+          :class="isActive(item.to, route.path) ? 'text-accent' : 'text-muted'"
         >
           <span
             class="grid h-7 w-11 place-items-center rounded-xl transition-colors duration-200"

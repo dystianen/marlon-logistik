@@ -5,6 +5,7 @@ use axum::{
 };
 
 use super::extract::{ApiJson, CurrentUser};
+use crate::domain::access::{check_edit, Table};
 use crate::{
     domain::{
         audit::{record, snapshot},
@@ -58,6 +59,7 @@ pub async fn update(
     ApiJson(input): ApiJson<PaymentInput>,
 ) -> AppResult<Json<Payment>> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Payments, id).await?;
     let before = payments::get(&mut tx, id).await?;
     let p = payments::update(&mut tx, me.id, id, input).await?;
     record(
@@ -80,6 +82,7 @@ pub async fn delete(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::Payments, id).await?;
     let p = payments::delete(&mut tx, id).await?;
     record(
         &mut tx,

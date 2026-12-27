@@ -85,7 +85,7 @@ function remove(key: number) {
     </datalist>
     <button
       type="button"
-      class="flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-primary-800 hover:border-primary-200 hover:bg-primary-50"
+      class="flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-accent hover:border-primary-200 hover:bg-primary-50"
       @click="add"
     >
       <Plus class="size-4" />Tambah barang

@@ -16,7 +16,7 @@ defineProps<{
       v-if="icon"
       class="mb-1.5 grid size-8 place-items-center rounded-xl"
       :class="{
-        'bg-primary-50 text-primary-700': !tone || tone === 'default',
+        'bg-primary-50 text-accent': !tone || tone === 'default',
         'bg-warning-soft text-warning': tone === 'warning',
         'bg-danger-soft text-danger': tone === 'danger',
       }"

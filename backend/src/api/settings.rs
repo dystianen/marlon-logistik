@@ -1,6 +1,7 @@
 use axum::{extract::State, Json};
 
 use super::extract::{ApiJson, ApiQuery, CurrentUser};
+use crate::domain::access::require_admin;
 use crate::{
     domain::{
         audit::{self, record, snapshot, AuditEntry, AuditFilter},
@@ -23,6 +24,7 @@ pub async fn put(
     State(state): State<AppState>,
     ApiJson(input): ApiJson<BusinessSettings>,
 ) -> AppResult<Json<BusinessSettings>> {
+    require_admin(&me)?;
     let mut tx = state.pool.begin().await?;
     let before = settings::get_conn(&mut tx).await?;
     let s = settings::update(&mut tx, input).await?;

@@ -16,7 +16,7 @@ const push = usePush()
     </p>
     <FormAlert :message="push.error.value" class="mb-3" />
     <div v-if="push.needsInstall.value" class="flex items-start gap-3 rounded-xl bg-bg p-3 text-sm">
-      <Smartphone class="mt-0.5 size-5 shrink-0 text-primary-700" />
+      <Smartphone class="mt-0.5 size-5 shrink-0 text-accent" />
       <p>
         Di iPhone, tambahkan Armada ke Layar Utama dulu (<strong
           >Bagikan → Tambah ke Layar Utama</strong

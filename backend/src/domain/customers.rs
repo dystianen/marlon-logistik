@@ -12,6 +12,9 @@ pub struct Customer {
     pub address: Option<String>,
     /// Deposits minus order payments taken from them.
     pub deposit_balance: i64,
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(Debug, Deserialize)]
@@ -22,7 +25,7 @@ pub struct CustomerInput {
     pub address: Option<String>,
 }
 
-const COLS: &str = "id, name, phone, address, \
+const COLS: &str = "id, name, phone, address, created_by, created_at, \
     ((SELECT COALESCE(SUM(d.amount), 0) FROM customer_deposits d WHERE d.customer_id = customers.id) \
      - (SELECT COALESCE(SUM(p.amount), 0) FROM payments p JOIN delivery_orders o ON o.id = p.do_id \
         WHERE p.method = 'deposit' AND o.customer_id = customers.id))::bigint AS deposit_balance";

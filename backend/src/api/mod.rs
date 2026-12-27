@@ -63,6 +63,7 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/users", get(users::list).post(users::create))
         .route("/users/{id}", delete(users::delete))
         .route("/users/{id}/password", put(users::set_password))
+        .route("/users/{id}/role", put(users::set_role))
         .route("/vehicles", get(vehicles::list).post(vehicles::create))
         .route(
             "/vehicles/{id}",
@@ -77,6 +78,11 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route(
             "/maintenances/{id}",
             patch(vehicles::update_maintenance).delete(vehicles::delete_maintenance),
+        )
+        .route("/vehicles/{id}/trips", post(vehicles::create_trip))
+        .route(
+            "/trips/{id}",
+            patch(vehicles::update_trip).delete(vehicles::delete_trip),
         )
         .route("/vehicles/{id}/taxes", post(vehicles::create_tax))
         .route("/taxes/due", get(vehicles::due_taxes))

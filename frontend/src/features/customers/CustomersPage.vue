@@ -13,7 +13,9 @@ import Modal from '@/shared/ui/Modal.vue'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import { useCustomerMutations, useCustomers } from './api'
 import DepositDialog from './DepositDialog.vue'
+import { useAuth } from '@/features/auth/store'
 
+const auth = useAuth()
 const { data, isPending } = useCustomers()
 const m = useCustomerMutations()
 const form = reactive({ name: '', phone: '', address: '' })
@@ -79,7 +81,7 @@ async function remove() {
   <ul v-else class="card divide-y divide-line/70 overflow-hidden">
     <li v-for="c in data" :key="c.id" class="flex items-center gap-3 px-4 py-3">
       <span
-        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-100 font-bold text-primary-900"
+        class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-100 font-bold text-accent"
       >
         {{ c.name.slice(0, 1).toUpperCase() }}
       </span>
@@ -92,7 +94,7 @@ async function remove() {
       <button
         v-if="c.depositBalance > 0"
         type="button"
-        class="press flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary-100 px-2.5 text-xs font-semibold text-primary-900"
+        class="press flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary-100 px-2.5 text-xs font-semibold text-accent"
         :aria-label="`Deposit ${c.name}: ${formatRupiah(c.depositBalance)}`"
         @click="openDeposit(c)"
       >
@@ -110,6 +112,7 @@ async function remove() {
         <Wallet class="size-4" />
       </button>
       <button
+        v-if="auth.canEdit(c)"
         type="button"
         class="grid size-9 place-items-center rounded-full text-muted hover:bg-bg"
         aria-label="Ubah"
@@ -118,6 +121,7 @@ async function remove() {
         <Pencil class="size-4" />
       </button>
       <button
+        v-if="auth.canEdit(c)"
         type="button"
         class="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
         aria-label="Hapus"

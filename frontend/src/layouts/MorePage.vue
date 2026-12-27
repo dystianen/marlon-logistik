@@ -19,7 +19,7 @@ async function logout() {
   <ul class="card divide-y divide-line overflow-hidden">
     <li v-for="item in MORE" :key="item.to">
       <RouterLink :to="item.to" class="flex h-14 items-center gap-3 px-4 font-semibold">
-        <span class="grid size-9 place-items-center rounded-xl bg-primary-50 text-primary-800">
+        <span class="grid size-9 place-items-center rounded-xl bg-primary-50 text-accent">
           <component :is="item.icon" class="size-[18px]" />
         </span>
         <span class="flex-1">{{ item.label }}</span>

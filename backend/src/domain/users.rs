@@ -9,9 +9,28 @@ pub struct User {
     pub id: i64,
     pub email: String,
     pub name: Option<String>,
+    /// `admin` or `staf`.
+    pub role: String,
 }
 
-const COLS: &str = "id, email, name";
+impl User {
+    pub fn is_admin(&self) -> bool {
+        self.role == ROLE_ADMIN
+    }
+}
+
+pub const ROLE_ADMIN: &str = "admin";
+pub const ROLES: [&str; 2] = [ROLE_ADMIN, "staf"];
+
+/// The validated role.
+pub fn parse_role(role: &str) -> AppResult<&'static str> {
+    ROLES
+        .into_iter()
+        .find(|r| *r == role.trim())
+        .ok_or_else(|| validation("Tipe user tidak valid"))
+}
+
+const COLS: &str = "id, email, name, role";
 
 /// Inserts `emails` only when there are no users yet. Returns how many were added.
 pub async fn seed_initial(pool: &PgPool, emails: &[String]) -> AppResult<u64> {
@@ -58,6 +77,16 @@ pub async fn get(pool: &PgPool, id: i64) -> AppResult<User> {
     )
 }
 
+/// [`get`] inside a transaction.
+pub async fn get_in(conn: &mut PgConnection, id: i64) -> AppResult<User> {
+    Ok(
+        sqlx::query_as(&format!("SELECT {COLS} FROM users WHERE id = $1"))
+            .bind(id)
+            .fetch_one(conn)
+            .await?,
+    )
+}
+
 pub async fn find_by_email(pool: &PgPool, email: &str) -> AppResult<Option<User>> {
     Ok(sqlx::query_as(&format!(
         "SELECT {COLS} FROM users WHERE lower(email) = lower($1)"
@@ -77,10 +106,11 @@ pub async fn find_for_login(
         id: i64,
         email: String,
         name: Option<String>,
+        role: String,
         password_hash: Option<String>,
     }
     let row: Option<Row> = sqlx::query_as(
-        "SELECT id, email, name, password_hash FROM users WHERE lower(email) = lower($1)",
+        "SELECT id, email, name, role, password_hash FROM users WHERE lower(email) = lower($1)",
     )
     .bind(email.trim())
     .fetch_optional(pool)
@@ -91,6 +121,7 @@ pub async fn find_for_login(
                 id: r.id,
                 email: r.email,
                 name: r.name,
+                role: r.role,
             },
             r.password_hash,
         )
@@ -145,16 +176,19 @@ pub async fn create(
     conn: &mut PgConnection,
     email: &str,
     name: Option<&str>,
+    role: &str,
     password_hash: &str,
 ) -> AppResult<User> {
     let email = normalize_email(email)?;
     let name = name.map(str::trim).filter(|n| !n.is_empty());
+    let role = parse_role(role)?;
     sqlx::query_as(&format!(
-        "INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) \
+        "INSERT INTO users (email, name, role, password_hash) VALUES ($1, $2, $3, $4) \
          ON CONFLICT DO NOTHING RETURNING {COLS}"
     ))
     .bind(email)
     .bind(name)
+    .bind(role)
     .bind(password_hash)
     .fetch_optional(conn)
     .await?
@@ -171,4 +205,26 @@ pub async fn delete(conn: &mut PgConnection, id: i64, acting_user: i64) -> AppRe
         .fetch_optional(conn)
         .await?
         .ok_or(AppError::NotFound)
+}
+
+/// Changes the role of user `id`. Nobody changes their own role, so at least one admin
+/// (the one acting) always remains.
+pub async fn set_role(
+    conn: &mut PgConnection,
+    id: i64,
+    role: &str,
+    acting_user: i64,
+) -> AppResult<User> {
+    if id == acting_user {
+        return Err(validation("Tidak bisa mengubah tipe akun sendiri"));
+    }
+    let role = parse_role(role)?;
+    sqlx::query_as(&format!(
+        "UPDATE users SET role = $2 WHERE id = $1 RETURNING {COLS}"
+    ))
+    .bind(id)
+    .bind(role)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(AppError::NotFound)
 }

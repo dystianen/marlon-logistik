@@ -75,6 +75,8 @@ pub struct ProfitLoss {
     pub maintenance: i64,
     pub taxes: i64,
     pub expenses: i64,
+    /// Uang jalan of operational vehicles.
+    pub trips: i64,
     pub net_profit: i64,
     pub order_count: i64,
     pub provisional_count: i64,
@@ -103,11 +105,12 @@ pub async fn profit_loss(pool: &PgPool, p: &Period) -> AppResult<ProfitLoss> {
     .bind(p.to)
     .fetch_one(pool)
     .await?;
-    let (maintenance, taxes, expenses): (i64, i64, i64) = sqlx::query_as(
+    let (maintenance, taxes, expenses, trips): (i64, i64, i64, i64) = sqlx::query_as(
         "SELECT \
            (SELECT COALESCE(SUM(cost), 0) FROM maintenances WHERE date BETWEEN $1 AND $2)::bigint, \
            (SELECT COALESCE(SUM(cost), 0) FROM vehicle_taxes WHERE paid_date BETWEEN $1 AND $2)::bigint, \
-           (SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE date BETWEEN $1 AND $2)::bigint",
+           (SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE date BETWEEN $1 AND $2)::bigint, \
+           (SELECT COALESCE(SUM(amount), 0) FROM operational_trips WHERE date BETWEEN $1 AND $2)::bigint",
     )
     .bind(p.from)
     .bind(p.to)
@@ -128,7 +131,8 @@ pub async fn profit_loss(pool: &PgPool, p: &Period) -> AppResult<ProfitLoss> {
         maintenance,
         taxes,
         expenses,
-        net_profit: gross_profit - maintenance - taxes - expenses,
+        trips,
+        net_profit: gross_profit - maintenance - taxes - expenses - trips,
         order_count,
         provisional_count,
     })
@@ -146,11 +150,13 @@ pub struct VehicleRow {
     pub do_costs: i64,
     pub maintenance: i64,
     pub taxes: i64,
+    /// Expenses tied to the truck plus its uang jalan (operational vehicles).
     pub expenses: i64,
     pub profit: i64,
 }
 
-/// Per-truck figures with the same rules as [`profit_loss`]; only expenses tied to a truck count.
+/// Per-truck figures with the same rules as [`profit_loss`]; only expenses tied to a truck count,
+/// and uang jalan of operational vehicles is counted with them.
 /// Trucks with no activity in the period are left out.
 pub async fn per_vehicle(pool: &PgPool, p: &Period) -> AppResult<Vec<VehicleRow>> {
     Ok(sqlx::query_as(
@@ -166,8 +172,11 @@ pub async fn per_vehicle(pool: &PgPool, p: &Period) -> AppResult<Vec<VehicleRow>
                WHERE date BETWEEN $1 AND $2 GROUP BY vehicle_id), \
          t AS (SELECT vehicle_id, SUM(cost) AS total FROM vehicle_taxes \
                WHERE paid_date BETWEEN $1 AND $2 GROUP BY vehicle_id), \
-         e AS (SELECT vehicle_id, SUM(amount) AS total FROM expenses \
-               WHERE date BETWEEN $1 AND $2 AND vehicle_id IS NOT NULL GROUP BY vehicle_id) \
+         e AS (SELECT vehicle_id, SUM(amount) AS total FROM ( \
+                 SELECT vehicle_id, amount FROM expenses \
+                   WHERE date BETWEEN $1 AND $2 AND vehicle_id IS NOT NULL \
+                 UNION ALL SELECT vehicle_id, amount FROM operational_trips \
+                   WHERE date BETWEEN $1 AND $2) x GROUP BY vehicle_id) \
          SELECT v.id AS vehicle_id, v.plate, v.category, \
            COALESCE(d.order_count, 0)::bigint AS order_count, \
            COALESCE(d.revenue, 0)::bigint AS revenue, \
@@ -287,8 +296,19 @@ pub async fn spending(pool: &PgPool, p: &Period) -> AppResult<Spending> {
     .bind(p.to)
     .fetch_all(pool)
     .await?;
+    let trips: Vec<ExpenseItem> = sqlx::query_as(
+        "SELECT t.date, 'Uang jalan operasional' AS category, \
+           'Ke ' || t.destination || COALESCE(' · ' || t.notes, '') AS description, \
+           v.plate, t.amount FROM operational_trips t JOIN vehicles v ON v.id = t.vehicle_id \
+         WHERE t.date BETWEEN $1 AND $2 ORDER BY t.date, t.id",
+    )
+    .bind(p.from)
+    .bind(p.to)
+    .fetch_all(pool)
+    .await?;
     let mut groups: Vec<CategoryGroup> = vec![];
-    for item in e {
+    // Uang jalan comes last, as its own group in the expenses section.
+    for item in e.into_iter().chain(trips) {
         match groups.last_mut() {
             Some(g) if g.name == item.category => {
                 g.total += item.amount;
@@ -326,6 +346,7 @@ pub struct MonthRow {
     pub do_costs: i64,
     pub maintenance: i64,
     pub taxes: i64,
+    /// Monthly expenses plus uang jalan of operational vehicles.
     pub expenses: i64,
     pub net_profit: i64,
     pub order_count: i64,
@@ -371,7 +392,7 @@ pub async fn yearly(pool: &PgPool, year: i32) -> AppResult<Yearly> {
             do_costs: pl.do_costs.total,
             maintenance: pl.maintenance,
             taxes: pl.taxes,
-            expenses: pl.expenses,
+            expenses: pl.expenses + pl.trips,
             net_profit: pl.net_profit,
             order_count: pl.order_count,
         };

@@ -36,7 +36,7 @@ const iconFor = (k: string) => ICONS[k as keyof typeof ICONS] ?? Bell
 function tone(kind: string) {
   if (kind === 'shortage' || kind === 'order_stuck') return 'bg-danger-soft text-danger'
   if (kind === 'tax_due' || kind === 'receivable_old') return 'bg-warning-soft text-warning'
-  return 'bg-primary-50 text-primary-800'
+  return 'bg-primary-50 text-accent'
 }
 
 async function openItem(n: AppNotification) {
@@ -50,7 +50,7 @@ async function openItem(n: AppNotification) {
   <button
     type="button"
     aria-label="Notifikasi"
-    class="glass relative grid size-10 place-items-center rounded-2xl text-ink transition hover:bg-white"
+    class="glass relative grid size-10 place-items-center rounded-2xl text-ink transition hover:bg-white/15"
     @click="open = true"
   >
     <Bell class="size-5" />
@@ -71,7 +71,7 @@ async function openItem(n: AppNotification) {
       <button
         v-if="unread"
         type="button"
-        class="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700"
+        class="inline-flex items-center gap-1.5 text-sm font-semibold text-accent"
         @click="markAllRead.mutate()"
       >
         <CheckCheck class="size-4" />Tandai semua dibaca
@@ -81,7 +81,7 @@ async function openItem(n: AppNotification) {
       v-if="push.supported.value && !push.enabled.value"
       class="mb-3 flex items-center gap-3 rounded-2xl bg-primary-50 p-3"
     >
-      <p class="flex-1 text-sm text-primary-900">Dapatkan notifikasi ini di layar HP.</p>
+      <p class="flex-1 text-sm text-accent">Dapatkan notifikasi ini di layar HP.</p>
       <button
         type="button"
         class="rounded-full bg-primary-900 px-3.5 py-2 text-xs font-semibold text-white"

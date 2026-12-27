@@ -6,10 +6,19 @@ export type PaymentMethod = 'transfer' | 'tunai' | 'lainnya'
 export type PaymentSource = PaymentMethod | 'deposit'
 export type VehicleCategory = 'lintas' | 'operasional'
 
+export type UserRole = 'admin' | 'staf'
+
 export interface User {
   id: number
   email: string
   name: string | null
+  role: UserRole
+}
+
+/** Who added a record and when; staf may only change their own records for 24 hours. */
+export interface Owned {
+  createdBy?: number | null
+  createdAt?: string
 }
 
 export interface AppConfig {
@@ -17,7 +26,7 @@ export interface AppConfig {
   businessName: string
 }
 
-export interface Vehicle {
+export interface Vehicle extends Owned {
   id: number
   plate: string
   kind: string | null
@@ -27,7 +36,7 @@ export interface Vehicle {
   category: VehicleCategory
 }
 
-export interface Maintenance {
+export interface Maintenance extends Owned {
   id: number
   vehicleId: number
   date: string
@@ -38,7 +47,7 @@ export interface Maintenance {
   photos: { id: number; url: string }[]
 }
 
-export interface Tax {
+export interface Tax extends Owned {
   id: number
   vehicleId: number
   kind: TaxKind
@@ -47,9 +56,20 @@ export interface Tax {
   cost: number
 }
 
+/** Uang jalan of an operational vehicle. */
+export interface Trip extends Owned {
+  id: number
+  vehicleId: number
+  date: string
+  destination: string
+  amount: number
+  notes: string | null
+}
+
 export interface VehicleDetail extends Vehicle {
   maintenances: Maintenance[]
   taxes: Tax[]
+  trips: Trip[]
 }
 
 export interface DueTax {
@@ -60,7 +80,7 @@ export interface DueTax {
   vehicle: { id: number; plate: string }
 }
 
-export interface Customer {
+export interface Customer extends Owned {
   id: number
   name: string
   phone: string | null
@@ -69,7 +89,7 @@ export interface Customer {
   depositBalance: number
 }
 
-export interface Deposit {
+export interface Deposit extends Owned {
   id: number
   customerId: number
   date: string
@@ -101,7 +121,7 @@ export interface OrderItem {
   unit: string
 }
 
-export interface OrderView {
+export interface OrderView extends Owned {
   id: number
   number: string
   date: string
@@ -148,7 +168,7 @@ export interface ReceiptItem {
   shortage: string
 }
 
-export interface ReceiptView {
+export interface ReceiptView extends Owned {
   id: number
   doId: number
   date: string
@@ -169,7 +189,7 @@ export interface ReceiptInput {
   items: { doItemId: number; qtyReceived: string }[]
 }
 
-export interface Payment {
+export interface Payment extends Owned {
   id: number
   doId: number
   date: string
@@ -198,7 +218,7 @@ export interface ExpenseCategory {
   name: string
 }
 
-export interface Expense {
+export interface Expense extends Owned {
   id: number
   date: string
   category: { id: number; name: string }
@@ -220,6 +240,8 @@ export interface ProfitLoss {
   maintenance: number
   taxes: number
   expenses: number
+  /** Uang jalan of operational vehicles. */
+  trips: number
   netProfit: number
   orderCount: number
   provisionalCount: number
@@ -296,6 +318,7 @@ export interface Dashboard {
     maintenance: number
     taxes: number
     expenses: number
+    trips: number
   }
   vehicleProfit: { vehicleId: number; plate: string; profit: number }[]
 }

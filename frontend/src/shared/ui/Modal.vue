@@ -29,7 +29,7 @@ onBeforeUnmount(() => {
     <Transition name="sheet" :duration="{ enter: 360, leave: 240 }">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-end justify-center bg-primary-950/40 backdrop-blur-[2px] md:items-center md:p-6"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[3px] md:items-center md:p-6"
         @click.self="open = false"
       >
         <div

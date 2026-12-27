@@ -1,3 +1,4 @@
+pub mod access;
 pub mod audit;
 pub mod customers;
 pub mod dashboard;
@@ -16,5 +17,6 @@ pub mod reports;
 pub mod sessions;
 pub mod settings;
 pub mod taxes;
+pub mod trips;
 pub mod users;
 pub mod vehicles;

@@ -57,6 +57,8 @@ pub struct Tax {
     pub due_date: NaiveDate,
     pub paid_date: Option<NaiveDate>,
     pub cost: i64,
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(sqlx::FromRow)]
@@ -67,6 +69,8 @@ struct TaxRow {
     due_date: NaiveDate,
     paid_date: Option<NaiveDate>,
     cost: i64,
+    #[sqlx(flatten)]
+    meta: crate::domain::access::Meta,
 }
 
 impl From<TaxRow> for Tax {
@@ -78,6 +82,7 @@ impl From<TaxRow> for Tax {
             due_date: r.due_date,
             paid_date: r.paid_date,
             cost: r.cost,
+            meta: r.meta,
         }
     }
 }
@@ -115,7 +120,7 @@ pub struct VehicleRef {
     pub plate: String,
 }
 
-const COLS: &str = "id, vehicle_id, kind, due_date, paid_date, cost";
+const COLS: &str = "id, vehicle_id, kind, due_date, paid_date, cost, created_by, created_at";
 
 pub async fn for_vehicle(conn: &mut PgConnection, vehicle_id: i64) -> AppResult<Vec<Tax>> {
     let rows: Vec<TaxRow> = sqlx::query_as(&format!(

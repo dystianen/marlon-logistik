@@ -46,7 +46,7 @@ const emit = defineEmits<{ open: []; remove: [key: string] }>()
     <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
       <button
         type="button"
-        class="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary-50 px-3 text-xs font-semibold text-primary-900"
+        class="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary-50 px-3 text-xs font-semibold text-accent"
         @click="emit('open')"
       >
         <CalendarDays class="size-3.5" />{{ period }}

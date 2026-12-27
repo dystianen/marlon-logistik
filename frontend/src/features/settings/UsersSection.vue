@@ -2,10 +2,11 @@
 import { KeyRound, Trash2, UserPlus } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useAuth } from '@/features/auth/store'
-import type { User } from '@/shared/api/types'
+import type { User, UserRole } from '@/shared/api/types'
 import { useSubmit } from '@/shared/lib/useSubmit'
 import AppButton from '@/shared/ui/AppButton.vue'
 import AppInput from '@/shared/ui/AppInput.vue'
+import ChoiceChips from '@/shared/ui/ChoiceChips.vue'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
 import Modal from '@/shared/ui/Modal.vue'
@@ -15,16 +16,28 @@ import { useSettingsMutations, useUsers } from './api'
 const MIN = 8
 const auth = useAuth()
 const { data } = useUsers()
-const { addUser, removeUser, setPassword } = useSettingsMutations()
+const { addUser, removeUser, setPassword, setRole } = useSettingsMutations()
+
+const ROLES: { value: UserRole; label: string }[] = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'staf', label: 'Staf' },
+]
+const roleLabel = (r: UserRole) => (r === 'admin' ? 'Admin' : 'Staf')
 
 const addOpen = ref(false)
-const form = ref({ email: '', name: '', password: '' })
+const emptyForm = () => ({ email: '', name: '', password: '' })
+const form = ref(emptyForm())
+const role = ref<UserRole | null>('staf')
 const add = useSubmit()
 async function submitAdd() {
-  const ok = await add.run(() => addUser.mutateAsync(form.value), 'Pengguna ditambahkan')
+  const ok = await add.run(
+    () => addUser.mutateAsync({ ...form.value, role: role.value ?? 'staf' }),
+    'Pengguna ditambahkan',
+  )
   if (ok) {
     addOpen.value = false
-    form.value = { email: '', name: '', password: '' }
+    form.value = emptyForm()
+    role.value = 'staf'
   }
 }
 
@@ -52,6 +65,15 @@ async function submitPassword() {
   if (ok) pwUser.value = null
 }
 
+const roleSubmit = useSubmit()
+function toggleRole(u: User) {
+  const next: UserRole = u.role === 'admin' ? 'staf' : 'admin'
+  return roleSubmit.run(
+    () => setRole.mutateAsync({ id: u.id, role: next }),
+    `${u.name ?? u.email} sekarang ${roleLabel(next)}`,
+  )
+}
+
 const deleting = ref<User | null>(null)
 const deleteOpen = computed({
   get: () => deleting.value !== null,
@@ -73,18 +95,19 @@ async function remove() {
       <div>
         <h2 class="font-bold">Pengguna</h2>
         <p class="text-sm text-muted">
-          Yang boleh masuk dengan email dan password. Semua pengguna punya akses yang sama.
+          <b>Admin</b> bisa semua. <b>Staf</b> bisa input dan melihat semua data, tapi hanya bisa
+          mengubah atau menghapus data yang ia input sendiri dalam 24 jam.
         </p>
       </div>
-      <AppButton size="sm" class="shrink-0" @click="addOpen = true"
+      <AppButton v-if="auth.isAdmin" size="sm" class="shrink-0" @click="addOpen = true"
         ><UserPlus class="size-4" />Tambah</AppButton
       >
     </div>
-    <FormAlert :message="del.error.value" class="mb-3" />
+    <FormAlert :message="del.error.value ?? roleSubmit.error.value" class="mb-3" />
     <ul class="divide-y divide-line/70 rounded-xl border border-line">
       <li v-for="u in data" :key="u.id" class="flex items-center gap-3 px-3 py-2.5">
         <span
-          class="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-sm font-bold text-primary-900"
+          class="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-sm font-bold text-accent"
         >
           {{ (u.name ?? u.email).slice(0, 1).toUpperCase() }}
         </span>
@@ -96,8 +119,27 @@ async function remove() {
           <p v-if="u.name" class="truncate text-xs text-muted">{{ u.email }}</p>
         </div>
         <button
+          v-if="auth.isAdmin && u.id !== auth.user?.id"
           type="button"
-          class="grid size-9 place-items-center rounded-full text-muted hover:bg-primary-50 hover:text-primary-900"
+          class="press h-7 shrink-0 rounded-full px-2.5 text-xs font-semibold"
+          :class="u.role === 'admin' ? 'bg-primary-900 text-white' : 'bg-primary-100 text-accent'"
+          :title="`Ubah jadi ${roleLabel(u.role === 'admin' ? 'staf' : 'admin')}`"
+          :disabled="roleSubmit.busy.value"
+          @click="toggleRole(u)"
+        >
+          {{ roleLabel(u.role) }}
+        </button>
+        <span
+          v-else
+          class="h-7 shrink-0 rounded-full px-2.5 text-xs leading-7 font-semibold"
+          :class="u.role === 'admin' ? 'bg-primary-900 text-white' : 'bg-primary-100 text-accent'"
+        >
+          {{ roleLabel(u.role) }}
+        </span>
+        <button
+          v-if="auth.isAdmin || u.id === auth.user?.id"
+          type="button"
+          class="grid size-9 place-items-center rounded-full text-muted hover:bg-primary-50 hover:text-accent"
           :aria-label="`Ganti password ${u.email}`"
           title="Ganti password"
           @click="openPassword(u)"
@@ -105,7 +147,7 @@ async function remove() {
           <KeyRound class="size-4" />
         </button>
         <button
-          v-if="u.id !== auth.user?.id"
+          v-if="auth.isAdmin && u.id !== auth.user?.id"
           type="button"
           class="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
           :aria-label="`Hapus ${u.email}`"
@@ -129,6 +171,7 @@ async function remove() {
           required
         />
         <AppInput v-model="form.name" label="Nama" hint="Boleh dikosongkan" autocomplete="off" />
+        <ChoiceChips v-model="role" label="Tipe" :options="ROLES" />
         <PasswordInput
           v-model="form.password"
           label="Password"

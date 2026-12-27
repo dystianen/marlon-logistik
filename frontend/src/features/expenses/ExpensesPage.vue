@@ -30,7 +30,9 @@ import PageHeader from '@/shared/ui/PageHeader.vue'
 import PeriodField from '@/shared/ui/PeriodField.vue'
 import { useCategories, useExpenseMutations } from './api'
 import ExpenseForm from './ExpenseForm.vue'
+import { useAuth } from '@/features/auth/store'
 
+const auth = useAuth()
 interface ExpensePage {
   items: Expense[]
   total: number
@@ -168,7 +170,12 @@ function loadMore() {
     </div>
     <ul v-else class="card reveal divide-y divide-line/70 overflow-hidden">
       <li v-for="e in list.items.value" :key="e.id" class="flex items-center gap-3 px-4 py-3">
-        <button type="button" class="press min-w-0 flex-1 text-left" @click="open(e)">
+        <button
+          type="button"
+          class="press min-w-0 flex-1 text-left disabled:cursor-default"
+          :disabled="!auth.canEdit(e)"
+          @click="open(e)"
+        >
           <p class="truncate font-semibold">{{ e.description || e.category.name }}</p>
           <p class="text-xs text-muted">
             {{ formatDate(e.date) }} · {{ e.category.name
@@ -177,6 +184,7 @@ function loadMore() {
         </button>
         <span class="tabular font-semibold">{{ formatRupiah(e.amount) }}</span>
         <button
+          v-if="auth.canEdit(e)"
           type="button"
           class="grid size-8 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
           aria-label="Hapus"

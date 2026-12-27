@@ -25,8 +25,8 @@ withDefaults(
       size === 'md' && 'h-11 px-5 text-sm',
       size === 'sm' && 'h-9 px-3.5 text-sm',
       variant === 'primary' && 'bg-primary-900 text-white hover:bg-primary-800',
-      variant === 'secondary' && 'bg-primary-100 text-primary-900 hover:bg-primary-200',
-      variant === 'ghost' && 'text-primary-900 hover:bg-primary-50',
+      variant === 'secondary' && 'bg-primary-100 text-accent hover:bg-primary-200',
+      variant === 'ghost' && 'text-accent hover:bg-primary-50',
       variant === 'danger' && 'bg-danger-soft text-danger hover:bg-danger hover:text-white',
     ]"
   >

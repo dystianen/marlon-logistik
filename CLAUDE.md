@@ -3,7 +3,7 @@
 Aplikasi pembukuan untuk **satu usaha angkutan truk**. Isinya armada, maintenance, pajak kendaraan, DO, penerimaan, pembayaran customer, pengeluaran bulanan, dan laporan yang bisa dicetak. Spesifikasi lengkap ada di [PRD.md](PRD.md). Baca PRD sebelum mengubah perilaku apa pun.
 
 ## Pengguna
-- Hanya **pemilik dan admin**, dengan akses yang **sama persis**. Tidak ada peran atau persetujuan. Sopir tidak memakai aplikasi.
+- Pemilik dan admin kantor. Dua tipe user: **Admin** (bisa semua) dan **Staf** (bisa input dan melihat semua, tapi hanya boleh mengubah/menghapus data yang ia input sendiri dalam 24 jam; tidak bisa kelola pengguna dan pengaturan). Aturannya di `backend/src/domain/access.rs`; setiap endpoint ubah/hapus baru wajib memanggil `check_edit` atau `require_admin`. Tidak ada langkah persetujuan. Sopir tidak memakai aplikasi.
 - Pemilik mengisi dari **HP**, admin mengecek dari **desktop**. Setiap layar harus enak dipakai di keduanya.
 - Semua perubahan data wajib masuk `audit_log`.
 
@@ -30,7 +30,7 @@ Status DO: `dibuat → berangkat → diterima → lunas`, ditambah `batal`. Stat
 - Uang selalu integer Rupiah (`BIGINT` / `number`), tanpa float.
 - Teks UI dalam Bahasa Indonesia, tanpa i18n.
 - Laporan harus bisa dihitung ulang dari data mentah, jadi jangan menyimpan total hasil rekap.
-- Warna mengikuti token di PRD bagian 4.2: teal gelap `#0B4F4F` sebagai warna utama, latar mint muda, kartu putih membulat.
+- Warna mengikuti token di PRD bagian 4.2: tema gelap warm (foto truk + overlay graphite kecokelatan, kartu kaca putih transparan, teks terang; teal hanya untuk tombol/pill/kartu utama), seperti cash-tracker. Pakai token (`text-ink`, `text-muted`, `text-accent`, `bg-bg`, `card`), jangan warna hex langsung. Print tetap palet terang.
 - Foto hanya bisa diakses lewat API yang butuh login, tidak pernah lewat path publik.
 - Laporan diekspor dua cara: print/PDF (CSS print di frontend) dan Excel (.xlsx dari backend). Angka keduanya harus sama dengan tampilan layar.
 - Online saja, tanpa mode offline. Server terpisah dari cash-tracker.

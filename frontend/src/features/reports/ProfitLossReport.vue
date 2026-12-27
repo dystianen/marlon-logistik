@@ -59,12 +59,16 @@ const minus = (n: number) => (n ? `−${formatRupiah(n)}` : formatRupiah(0))
           <span>Pengeluaran bulanan</span>
           <span class="tabular whitespace-nowrap">{{ minus(data.expenses) }}</span>
         </div>
+        <div v-if="data.trips" class="flex justify-between gap-3 py-1 pl-3">
+          <span>Uang jalan operasional</span>
+          <span class="tabular whitespace-nowrap">{{ minus(data.trips) }}</span>
+        </div>
       </div>
       <div class="flex items-center justify-between gap-3 border-t-2 border-ink/80 px-4 py-4">
         <span class="text-lg font-bold">Laba bersih</span>
         <span
           class="tabular text-lg font-bold whitespace-nowrap"
-          :class="data.netProfit < 0 ? 'text-danger' : 'text-primary-900'"
+          :class="data.netProfit < 0 ? 'text-danger' : 'text-accent'"
         >
           {{ formatRupiah(data.netProfit) }}
         </span>

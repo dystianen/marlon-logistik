@@ -7,6 +7,7 @@ use axum::{
 };
 
 use super::extract::CurrentUser;
+use crate::domain::access::{check_edit, Table};
 use crate::{
     domain::{
         audit::{record, snapshot},
@@ -84,6 +85,7 @@ pub async fn delete(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    check_edit(&mut tx, &me, Table::MaintenancePhotos, id).await?;
     let p = maintenance_photos::delete(&mut tx, id).await?;
     record(
         &mut tx,

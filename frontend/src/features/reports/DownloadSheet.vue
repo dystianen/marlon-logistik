@@ -49,7 +49,7 @@ const excel = (report: string) =>
         class="press flex items-center gap-3 rounded-2xl px-2 py-3 text-left hover:bg-bg"
         @click="printEverything"
       >
-        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-800">
+        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-accent">
           <Printer class="size-5" />
         </span>
         <span>
@@ -65,7 +65,7 @@ const excel = (report: string) =>
         class="press flex items-center gap-3 rounded-2xl px-2 py-3 text-left hover:bg-bg"
         @click="print"
       >
-        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-800">
+        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-accent">
           <Printer class="size-5" />
         </span>
         <span>
@@ -79,7 +79,7 @@ const excel = (report: string) =>
         class="press flex items-center gap-3 rounded-2xl px-2 py-3 text-left hover:bg-bg"
         @click="go(excel(report))"
       >
-        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-800">
+        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-accent">
           <FileSpreadsheet class="size-5" />
         </span>
         <span>
@@ -92,7 +92,7 @@ const excel = (report: string) =>
         class="press flex items-center gap-3 rounded-2xl px-2 py-3 text-left hover:bg-bg"
         @click="go(excel('all'))"
       >
-        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-primary-800">
+        <span class="grid size-10 place-items-center rounded-xl bg-primary-50 text-accent">
           <Files class="size-5" />
         </span>
         <span>

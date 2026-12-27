@@ -26,6 +26,9 @@ pub struct Deposit {
     pub amount: i64,
     pub method: String,
     pub notes: Option<String>,
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(Debug, Deserialize)]
@@ -58,7 +61,7 @@ pub struct DepositSummary {
     pub uses: Vec<DepositUse>,
 }
 
-const COLS: &str = "id, customer_id, date, amount, method, notes";
+const COLS: &str = "id, customer_id, date, amount, method, notes, created_by, created_at";
 const METHODS: [&str; 3] = ["transfer", "tunai", "lainnya"];
 pub const AUTO_NOTE: &str = "Dipotong otomatis dari deposit";
 
@@ -248,7 +251,7 @@ pub async fn apply_to_order(
         sqlx::query_as(
             "INSERT INTO payments (do_id, date, amount, method, notes, created_by, updated_by) \
              VALUES ($1, $2, $3, 'deposit', $4, $5, $5) \
-             RETURNING id, do_id, date, amount, method, notes",
+             RETURNING id, do_id, date, amount, method, notes, created_by, created_at",
         )
         .bind(do_id)
         .bind(date.max(received))

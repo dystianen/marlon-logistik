@@ -88,7 +88,7 @@ async function remove() {
         </button>
       </div>
       <label
-        class="flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary-200 bg-primary-50 text-xs font-semibold text-primary-800"
+        class="flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary-200 bg-primary-50 text-xs font-semibold text-accent"
       >
         <LoaderCircle v-if="busy" class="size-6 animate-spin" />
         <Camera v-else class="size-6" />

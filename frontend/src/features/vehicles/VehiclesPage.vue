@@ -75,7 +75,7 @@ const subtitle = (v: Vehicle) => [v.kind, v.year].filter(Boolean).join(' · ') |
       <div class="mb-2.5 px-1">
         <h2 class="flex items-center gap-2 text-base font-bold">
           {{ s.title }}
-          <span class="rounded-full bg-primary-100 px-2 py-0.5 text-xs text-primary-900">
+          <span class="rounded-full bg-primary-100 px-2 py-0.5 text-xs text-accent">
             {{ s.items.length }}
           </span>
         </h2>

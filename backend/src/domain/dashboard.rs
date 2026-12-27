@@ -46,6 +46,8 @@ pub struct CostBreakdown {
     pub maintenance: i64,
     pub taxes: i64,
     pub expenses: i64,
+    /// Uang jalan of operational vehicles.
+    pub trips: i64,
 }
 
 #[derive(Debug, Serialize)]
@@ -115,6 +117,7 @@ pub async fn build(state: &AppState) -> AppResult<Dashboard> {
         maintenance: pl.maintenance,
         taxes: pl.taxes,
         expenses: pl.expenses,
+        trips: pl.trips,
     };
     Ok(Dashboard {
         prev_month_profit,

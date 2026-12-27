@@ -33,7 +33,9 @@ import { useOrder, useOrderMutations, usePayments, useReceipt } from './api'
 import CancelDialog from './CancelDialog.vue'
 import PaymentDialog from './PaymentDialog.vue'
 import PhotoPicker from '@/shared/ui/PhotoPicker.vue'
+import { useAuth } from '@/features/auth/store'
 
+const auth = useAuth()
 const props = defineProps<{ id: number }>()
 const router = useRouter()
 const { data: o, isPending } = useOrder(() => props.id)
@@ -109,14 +111,20 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
   >
     <template #actions>
       <AppButton
-        v-if="o && o.status !== 'batal'"
+        v-if="o && o.status !== 'batal' && auth.canEdit(o)"
         variant="secondary"
         size="sm"
         @click="router.push(`/orders/${id}/edit`)"
       >
         <Pencil class="size-4" /><span class="hidden sm:inline">Ubah</span>
       </AppButton>
-      <AppButton variant="danger" size="sm" :disabled="!o" @click="confirm = 'order'">
+      <AppButton
+        v-if="!o || auth.canEdit(o)"
+        variant="danger"
+        size="sm"
+        :disabled="!o"
+        @click="confirm = 'order'"
+      >
         <Trash2 class="size-4" />
       </AppButton>
     </template>
@@ -192,7 +200,7 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
           <Plus class="size-4" />Pembayaran
         </AppButton>
         <AppButton
-          v-if="!o.profitFinal && !o.paid"
+          v-if="!o.profitFinal && !o.paid && auth.canEdit(o)"
           variant="ghost"
           class="text-danger"
           @click="cancelOpen = true"
@@ -256,7 +264,7 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
       <section v-if="receipt" class="card p-4 lg:p-5">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="font-bold">Penerimaan</h2>
-          <div class="flex gap-1">
+          <div v-if="auth.canEdit(receipt)" class="flex gap-1">
             <AppButton size="sm" variant="ghost" @click="router.push(`/orders/${id}/receipt`)">
               <Pencil class="size-4" />Ubah
             </AppButton>
@@ -341,7 +349,7 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
             <button
               type="button"
               class="min-w-0 flex-1 text-left disabled:cursor-default"
-              :disabled="p.method === 'deposit'"
+              :disabled="p.method === 'deposit' || !auth.canEdit(p)"
               @click="openPayment(p)"
             >
               <p class="tabular font-semibold">{{ formatRupiah(p.amount) }}</p>
@@ -352,6 +360,7 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
               </p>
             </button>
             <button
+              v-if="auth.canEdit(p)"
               type="button"
               class="grid size-8 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
               aria-label="Hapus pembayaran"

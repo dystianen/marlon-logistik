@@ -14,6 +14,9 @@ pub struct Vehicle {
     pub active: bool,
     /// `lintas` (hauls DOs) or `operasional` (never used on a DO).
     pub category: String,
+    #[sqlx(flatten)]
+    #[serde(flatten)]
+    pub meta: crate::domain::access::Meta,
 }
 
 #[derive(Debug, Deserialize)]
@@ -28,7 +31,7 @@ pub struct VehicleInput {
     pub category: Option<String>,
 }
 
-const COLS: &str = "id, plate, kind, year, notes, active, category";
+const COLS: &str = "id, plate, kind, year, notes, active, category, created_by, created_at";
 pub const CATEGORIES: [&str; 2] = ["lintas", "operasional"];
 const DUP: &str = "Plat nomor sudah terdaftar";
 
@@ -103,6 +106,19 @@ pub async fn update(
         if has_orders {
             return Err(validation(
                 "Kendaraan ini sudah punya DO, jadi tidak bisa diubah menjadi operasional",
+            ));
+        }
+    }
+    if category.as_deref() == Some("lintas") {
+        let has_trips: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM operational_trips WHERE vehicle_id = $1)",
+        )
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if has_trips {
+            return Err(validation(
+                "Kendaraan ini sudah punya catatan uang jalan operasional, jadi tidak bisa diubah menjadi lintas",
             ));
         }
     }
