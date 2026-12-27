@@ -3,6 +3,7 @@ pub mod customers;
 pub mod dashboard;
 pub mod deposits;
 pub mod expenses;
+pub mod maintenance_photos;
 pub mod maintenances;
 pub mod notifications;
 pub mod notify_text;

@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import { CalendarClock, CircleCheck, FileText, Pencil, Plus, Trash2, Wrench } from 'lucide-vue-next'
+import {
+  CalendarClock,
+  Camera,
+  CircleCheck,
+  FileText,
+  Pencil,
+  Plus,
+  Trash2,
+  Wrench,
+} from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, withQuery } from '@/shared/api/client'
@@ -204,6 +213,9 @@ function taxState(t: Tax): { label: string; tone: 'success' | 'warning' | 'dange
               <p class="text-xs text-muted">
                 {{ formatDate(item.date) }}<span v-if="item.workshop"> · {{ item.workshop }}</span>
                 <span v-if="item.odometer"> · {{ item.odometer.toLocaleString('id-ID') }} km</span>
+                <span v-if="item.photos.length" class="ml-1 inline-flex items-center gap-0.5">
+                  · <Camera class="size-3.5" />{{ item.photos.length }}
+                </span>
               </p>
             </button>
             <span class="tabular font-semibold">{{ formatRupiah(item.cost) }}</span>

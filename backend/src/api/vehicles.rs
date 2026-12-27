@@ -10,7 +10,9 @@ use super::extract::{ApiJson, ApiQuery, CurrentUser};
 use crate::{
     domain::{
         audit::{record, snapshot},
+        maintenance_photos,
         maintenances::{self, Maintenance, MaintenanceInput},
+        photos::remove_files,
         taxes::{self, DueTax, PayInput, Tax, TaxInput},
         vehicles::{self, Vehicle, VehicleInput},
     },
@@ -172,6 +174,8 @@ pub async fn delete_maintenance(
     Path(id): Path<i64>,
 ) -> AppResult<StatusCode> {
     let mut tx = state.pool.begin().await?;
+    // Photo rows go with the maintenance (cascade); their files are removed after commit.
+    let files = maintenance_photos::files_for(&mut tx, id).await?;
     let m = maintenances::delete(&mut tx, id).await?;
     record(
         &mut tx,
@@ -184,6 +188,7 @@ pub async fn delete_maintenance(
     )
     .await?;
     tx.commit().await?;
+    remove_files(state.storage.as_ref(), &files).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -42,15 +42,14 @@ pub fn extension_for(content_type: &str) -> AppResult<&'static str> {
         })
 }
 
-/// Stores the file and writes its row. On a DB error the file is removed again.
-pub async fn save(
-    conn: &mut PgConnection,
+/// Validates an uploaded image and stores it under `prefix/`.
+/// Returns the storage key and the content type it was stored with.
+pub async fn store(
     storage: &dyn Storage,
-    user: i64,
-    do_id: i64,
+    prefix: &str,
     content_type: &str,
     bytes: &[u8],
-) -> AppResult<Photo> {
+) -> AppResult<(String, &'static str)> {
     let ext = extension_for(content_type)?;
     if bytes.len() > MAX_BYTES {
         return Err(AppError::PayloadTooLarge(
@@ -60,12 +59,7 @@ pub async fn save(
     if bytes.is_empty() {
         return Err(validation("Foto kosong"));
     }
-    let receipt_id: i64 = sqlx::query_scalar("SELECT id FROM receipts WHERE do_id = $1")
-        .bind(do_id)
-        .fetch_optional(&mut *conn)
-        .await?
-        .ok_or_else(|| validation("Catat penerimaan dulu sebelum menambah foto"))?;
-    let file_name = format!("receipts/{receipt_id}/{}.{ext}", random_token());
+    let file_name = format!("{prefix}/{}.{ext}", random_token());
     let stored_type = ALLOWED
         .iter()
         .find(|(_, e)| *e == ext)
@@ -75,6 +69,32 @@ pub async fn save(
         .put(&file_name, stored_type, bytes)
         .await
         .map_err(AppError::Internal)?;
+    Ok((file_name, stored_type))
+}
+
+/// Stores the file and writes its row. On a DB error the file is removed again.
+pub async fn save(
+    conn: &mut PgConnection,
+    storage: &dyn Storage,
+    user: i64,
+    do_id: i64,
+    content_type: &str,
+    bytes: &[u8],
+) -> AppResult<Photo> {
+    // Cheap checks first, so a bad upload doesn't hit the database.
+    extension_for(content_type)?;
+    let receipt_id: i64 = sqlx::query_scalar("SELECT id FROM receipts WHERE do_id = $1")
+        .bind(do_id)
+        .fetch_optional(&mut *conn)
+        .await?
+        .ok_or_else(|| validation("Catat penerimaan dulu sebelum menambah foto"))?;
+    let (file_name, stored_type) = store(
+        storage,
+        &format!("receipts/{receipt_id}"),
+        content_type,
+        bytes,
+    )
+    .await?;
     let res: Result<Photo, sqlx::Error> = sqlx::query_as(
         "INSERT INTO receipt_photos (receipt_id, file_name, content_type, size, created_by) \
          VALUES ($1, $2, $3, $4, $5) RETURNING id, receipt_id, file_name, content_type, size",

@@ -6,8 +6,19 @@ import { compressImage } from '@/shared/lib/compressImage'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
 
-/** Delivery-note photos of an order's receipt: take/pick, compress, upload, remove. */
-const props = defineProps<{ orderId: number; photos: { id: number; url: string }[] }>()
+/** Photos attached to a record: take/pick, compress, upload, remove. */
+const props = withDefaults(
+  defineProps<{
+    photos: { id: number; url: string }[]
+    /** API path that takes a raw image body, e.g. `/orders/1/receipt/photos`. */
+    uploadPath: string
+    /** API path of one photo, for deleting it. */
+    deletePath: (id: number) => string
+    /** What the photos are, e.g. "surat jalan" or "nota". */
+    noun?: string
+  }>(),
+  { noun: 'surat jalan' },
+)
 const emit = defineEmits<{ changed: [] }>()
 
 const busy = ref(0)
@@ -22,7 +33,7 @@ async function onPick(e: Event) {
     busy.value++
     try {
       const blob = await compressImage(file)
-      await apiUpload(`/orders/${props.orderId}/receipt/photos`, blob, 'image/jpeg')
+      await apiUpload(props.uploadPath, blob, 'image/jpeg')
       emit('changed')
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Gagal mengunggah foto'
@@ -33,7 +44,7 @@ async function onPick(e: Event) {
   input.value = ''
 }
 
-/** Photo waiting for confirmation: the signed delivery note cannot be restored. */
+/** Photo waiting for confirmation: a deleted photo cannot be restored. */
 const confirmId = ref<number | null>(null)
 const confirmOpen = computed({
   get: () => confirmId.value !== null,
@@ -47,7 +58,7 @@ async function remove() {
   confirmId.value = null
   if (id === null) return
   try {
-    await api('DELETE', `/photos/${id}`)
+    await api('DELETE', props.deletePath(id))
     emit('changed')
   } catch (err) {
     error.value = err instanceof ApiError ? err.message : 'Gagal menghapus foto'
@@ -65,7 +76,7 @@ async function remove() {
         class="relative aspect-[3/4] overflow-hidden rounded-xl bg-bg"
       >
         <button type="button" class="size-full" @click="preview = p.url">
-          <img :src="p.url" alt="Foto surat jalan" class="size-full object-cover" loading="lazy" />
+          <img :src="p.url" :alt="`Foto ${noun}`" class="size-full object-cover" loading="lazy" />
         </button>
         <button
           type="button"
@@ -81,7 +92,7 @@ async function remove() {
       >
         <LoaderCircle v-if="busy" class="size-6 animate-spin" />
         <Camera v-else class="size-6" />
-        {{ busy ? 'Mengunggah…' : 'Foto surat jalan' }}
+        {{ busy ? 'Mengunggah…' : `Foto ${noun}` }}
         <input
           type="file"
           accept="image/*"
@@ -95,7 +106,7 @@ async function remove() {
     <ConfirmDialog
       v-model="confirmOpen"
       title="Hapus foto?"
-      message="Foto surat jalan ini akan dihapus permanen dan tidak bisa dikembalikan."
+      :message="`Foto ${noun} ini akan dihapus permanen dan tidak bisa dikembalikan.`"
       confirm-label="Hapus foto"
       @confirm="remove"
     />
@@ -105,7 +116,7 @@ async function remove() {
         class="fixed inset-0 z-[70] grid place-items-center bg-black/85 p-4"
         @click="preview = null"
       >
-        <img :src="preview" alt="Foto surat jalan" class="max-h-full max-w-full rounded-lg" />
+        <img :src="preview" :alt="`Foto ${noun}`" class="max-h-full max-w-full rounded-lg" />
       </div>
     </Teleport>
   </div>

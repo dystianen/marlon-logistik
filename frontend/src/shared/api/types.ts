@@ -35,6 +35,7 @@ export interface Maintenance {
   cost: number
   workshop: string | null
   odometer: number | null
+  photos: { id: number; url: string }[]
 }
 
 export interface Tax {

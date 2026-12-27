@@ -11,7 +11,7 @@ import { inputClass } from '@/shared/ui/inputClass'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import RupiahInput from '@/shared/ui/RupiahInput.vue'
 import { useOrder, useOrderMutations, useReceipt } from './api'
-import PhotoPicker from './PhotoPicker.vue'
+import PhotoPicker from '@/shared/ui/PhotoPicker.vue'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()
@@ -164,7 +164,13 @@ async function submit() {
 
     <section class="card p-4 lg:p-5">
       <p class="mb-3 text-[13px] font-semibold text-ink/80">Foto surat jalan</p>
-      <PhotoPicker v-if="receipt" :order-id="id" :photos="receipt.photos" @changed="refetch()" />
+      <PhotoPicker
+        v-if="receipt"
+        :photos="receipt.photos"
+        :upload-path="`/orders/${id}/receipt/photos`"
+        :delete-path="(p) => `/photos/${p}`"
+        @changed="refetch()"
+      />
       <p v-else class="rounded-xl bg-bg px-4 py-3 text-sm text-muted">
         Simpan penerimaan dulu, lalu foto surat jalan yang sudah ditandatangani.
       </p>

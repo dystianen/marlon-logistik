@@ -34,6 +34,7 @@ pub mod customers;
 pub mod deposits;
 pub mod expenses;
 pub mod extract;
+pub mod maintenance_photos;
 pub mod notifications;
 pub mod orders;
 pub mod payments;
@@ -82,6 +83,10 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route(
             "/taxes/{id}",
             patch(vehicles::update_tax).delete(vehicles::delete_tax),
+        )
+        .route(
+            "/maintenance-photos/{id}",
+            get(maintenance_photos::get).delete(maintenance_photos::delete),
         )
         .route("/taxes/{id}/pay", post(vehicles::pay_tax))
         .route("/customers", get(customers::list).post(customers::create))
@@ -152,10 +157,15 @@ pub fn router(state: &AppState) -> Router<AppState> {
     // route_layer: unmatched paths stay a plain 404 instead of hitting the 415 check.
     let json_routes = router.route_layer(middleware::from_fn(extract::json_only));
     // Raw image body; one byte over the limit so the handler can answer with its own 413.
-    let uploads = Router::new().route(
-        "/orders/{id}/receipt/photos",
-        post(receipts::upload_photo)
-            .layer(DefaultBodyLimit::max(crate::domain::photos::MAX_BYTES + 1)),
-    );
+    let limit = || DefaultBodyLimit::max(crate::domain::photos::MAX_BYTES + 1);
+    let uploads = Router::new()
+        .route(
+            "/orders/{id}/receipt/photos",
+            post(receipts::upload_photo).layer(limit()),
+        )
+        .route(
+            "/maintenances/{id}/photos",
+            post(maintenance_photos::upload).layer(limit()),
+        );
     json_routes.merge(uploads)
 }

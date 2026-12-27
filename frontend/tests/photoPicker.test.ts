@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const compress = vi.fn(async () => new Blob(['jpg'], { type: 'image/jpeg' }))
 vi.mock('@/shared/lib/compressImage', () => ({ compressImage: compress }))
 
+const paths = {
+  uploadPath: '/orders/7/receipt/photos',
+  deletePath: (id: number) => `/photos/${id}`,
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   compress.mockClear()
@@ -13,8 +18,8 @@ describe('PhotoPicker', () => {
   it('compresses a HEIC photo and uploads it as JPEG', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: 9 }), { status: 201 }))
     vi.stubGlobal('fetch', fetchMock)
-    const { default: PhotoPicker } = await import('@/features/orders/PhotoPicker.vue')
-    const wrapper = mount(PhotoPicker, { props: { orderId: 7, photos: [] } })
+    const { default: PhotoPicker } = await import('@/shared/ui/PhotoPicker.vue')
+    const wrapper = mount(PhotoPicker, { props: { ...paths, photos: [] } })
     const input = wrapper.get('input[type=file]')
     const file = new File(['raw'], 'IMG_1.HEIC', { type: 'image/heic' })
     Object.defineProperty(input.element, 'files', { value: [file] })
@@ -41,8 +46,8 @@ describe('PhotoPicker', () => {
           ),
       ),
     )
-    const { default: PhotoPicker } = await import('@/features/orders/PhotoPicker.vue')
-    const wrapper = mount(PhotoPicker, { props: { orderId: 7, photos: [] } })
+    const { default: PhotoPicker } = await import('@/shared/ui/PhotoPicker.vue')
+    const wrapper = mount(PhotoPicker, { props: { ...paths, photos: [] } })
     const input = wrapper.get('input[type=file]')
     Object.defineProperty(input.element, 'files', {
       value: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })],
@@ -57,9 +62,9 @@ describe('PhotoPicker delete', () => {
   it('asks before deleting a photo', async () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
-    const { default: PhotoPicker } = await import('@/features/orders/PhotoPicker.vue')
+    const { default: PhotoPicker } = await import('@/shared/ui/PhotoPicker.vue')
     const wrapper = mount(PhotoPicker, {
-      props: { orderId: 7, photos: [{ id: 3, url: '/api/photos/3' }] },
+      props: { ...paths, photos: [{ id: 3, url: '/api/photos/3' }] },
       attachTo: document.body,
     })
     await wrapper.get('button[aria-label="Hapus foto"]').trigger('click')

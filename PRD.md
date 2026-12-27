@@ -68,11 +68,13 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 - Data truk: **plat nomor** (unik), jenis/merk, tahun, catatan, status aktif/nonaktif, dan **tipe armada**.
 - **Tipe armada:** **Lintas** (truk pengangkut, dipakai di DO; default) atau **Operasional** (kendaraan untuk keperluan operasional, **tidak pernah dipakai di DO**). Kendaraan operasional tetap punya maintenance, pajak, dan pengeluaran. Di laporan per truk dan halaman detailnya, kendaraan operasional hanya menampilkan biaya. Kendaraan yang sudah punya DO tidak bisa diubah menjadi operasional.
 - Truk yang nonaktif atau operasional tidak muncul di pilihan DO baru, tapi datanya tetap ada di laporan.
+- Halaman daftar kendaraan dipisah menjadi dua bagian: **Lintas** dan **Operasional**, masing-masing dengan jumlahnya. Filter Aktif/Semua berlaku untuk keduanya.
 - Halaman detail truk berisi riwayat maintenance, pajak, daftar DO, dan ringkasan laba truk itu.
 
 ### 3.2 Maintenance dan biayanya (poin 2 dan 3)
 - Satu catatan berisi: truk, tanggal, **keterangan** (mis. "ganti oli + filter"), **biaya** (Rp), nama bengkel (opsional), odometer (opsional).
 - Biaya maintenance masuk ke laporan sebagai biaya truk tersebut, sesuai tanggalnya.
+- **Foto nota/bukti** (boleh lebih dari satu) bisa dilampirkan ke catatan maintenance. Aturan fotonya sama dengan foto surat jalan: dikompres di HP, disimpan private, hanya bisa dibuka lewat API yang butuh login, dan ikut terhapus kalau catatan maintenance dihapus. Saat mencatat maintenance baru, form tetap terbuka setelah disimpan supaya foto bisa langsung ditambahkan.
 
 ### 3.3 Pajak kendaraan (poin 4)
 - Satu catatan berisi: truk, jenis (**STNK tahunan**, **STNK 5 tahunan**, **KIR**, Lainnya), tanggal jatuh tempo, tanggal bayar (kosong = belum bayar), biaya.
@@ -252,6 +254,7 @@ users              id, email (unik), name, created_at
 sessions           id, user_id, expires_at
 vehicles           id, plate (unik), kind, year, notes, active, category (lintas|operasional)
 maintenances       id, vehicle_id, date, description, cost, workshop, odometer
+maintenance_photos id, maintenance_id, file_name, content_type, size, created_at, created_by
 vehicle_taxes      id, vehicle_id, kind, due_date, paid_date, cost
 customers          id, name, phone, address
 customer_deposits  id, customer_id, date, amount, method, notes

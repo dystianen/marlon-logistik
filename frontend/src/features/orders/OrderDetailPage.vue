@@ -32,7 +32,7 @@ import StatusBadge from '@/shared/ui/StatusBadge.vue'
 import { useOrder, useOrderMutations, usePayments, useReceipt } from './api'
 import CancelDialog from './CancelDialog.vue'
 import PaymentDialog from './PaymentDialog.vue'
-import PhotoPicker from './PhotoPicker.vue'
+import PhotoPicker from '@/shared/ui/PhotoPicker.vue'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()
@@ -283,7 +283,12 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
           {{ receipt.notes }}
         </p>
         <div class="mt-4">
-          <PhotoPicker :order-id="o.id" :photos="receipt.photos" @changed="refetchReceipt()" />
+          <PhotoPicker
+            :photos="receipt.photos"
+            :upload-path="`/orders/${o.id}/receipt/photos`"
+            :delete-path="(p) => `/photos/${p}`"
+            @changed="refetchReceipt()"
+          />
         </div>
       </section>
     </div>

@@ -14,6 +14,9 @@ pub struct Maintenance {
     pub cost: i64,
     pub workshop: Option<String>,
     pub odometer: Option<i32>,
+    /// Filled by [`for_vehicle`]; empty elsewhere.
+    #[sqlx(skip)]
+    pub photos: Vec<crate::domain::receipts::PhotoRef>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -29,12 +32,20 @@ pub struct MaintenanceInput {
 const COLS: &str = "id, vehicle_id, date, description, cost, workshop, odometer";
 
 pub async fn for_vehicle(conn: &mut PgConnection, vehicle_id: i64) -> AppResult<Vec<Maintenance>> {
-    Ok(sqlx::query_as(&format!(
+    let mut list: Vec<Maintenance> = sqlx::query_as(&format!(
         "SELECT {COLS} FROM maintenances WHERE vehicle_id = $1 ORDER BY date DESC, id DESC"
     ))
     .bind(vehicle_id)
-    .fetch_all(conn)
-    .await?)
+    .fetch_all(&mut *conn)
+    .await?;
+    let ids: Vec<i64> = list.iter().map(|m| m.id).collect();
+    for (mid, pid) in crate::domain::maintenance_photos::ids_for(conn, &ids).await? {
+        if let Some(m) = list.iter_mut().find(|m| m.id == mid) {
+            m.photos
+                .push(crate::domain::maintenance_photos::photo_ref(pid));
+        }
+    }
+    Ok(list)
 }
 
 pub async fn get(conn: &mut PgConnection, id: i64) -> AppResult<Maintenance> {
