@@ -12,15 +12,38 @@ async function addRow(start: Row[]) {
 }
 
 describe('ItemsEditor units', () => {
-  it('defaults a new first item to box', async () => {
-    expect((await addRow([])).unit).toBe('box')
+  it('defaults a new first item to ton', async () => {
+    expect((await addRow([])).unit).toBe('ton')
   })
   it('copies the unit of the row above', async () => {
     expect((await addRow([{ key: 1, name: 'Semen', qty: '10', unit: 'kubik' }])).unit).toBe('kubik')
   })
-  it('suggests box, kg, tonase and kubik', () => {
-    const wrapper = mount(ItemsEditor, { props: { modelValue: [] } })
-    const units = wrapper.findAll('datalist option').map((o) => o.attributes('value'))
-    expect(units).toEqual(expect.arrayContaining(['box', 'kg', 'tonase', 'kubik']))
+  it('lists ton, kg, kubik and more in a dropdown', () => {
+    const wrapper = mount(ItemsEditor, {
+      props: { modelValue: [{ key: 1, name: '', qty: '', unit: 'ton' }] },
+    })
+    const units = wrapper.findAll('select option').map((o) => o.attributes('value'))
+    expect(units).toEqual(expect.arrayContaining(['ton', 'kg', 'kubik', 'sak', 'unit']))
+    expect(wrapper.get('select').element.value).toBe('ton')
+  })
+  it('lets a unit outside the list be typed under "Lainnya"', async () => {
+    const row = { key: 1, name: 'Oli', qty: '4', unit: 'ton' }
+    const wrapper = mount(ItemsEditor, { props: { modelValue: [row] } })
+    expect(wrapper.find('input[placeholder^="Tulis satuan"]').exists()).toBe(false)
+    await wrapper.get('select').setValue('__other')
+    expect(row.unit).toBe('')
+    const other = wrapper.get('input[placeholder^="Tulis satuan"]')
+    await other.setValue('drum')
+    expect(row.unit).toBe('drum')
+    expect(wrapper.get('select').element.value).toBe('__other')
+  })
+  it('shows a saved unit that is not in the list as typed text', () => {
+    const wrapper = mount(ItemsEditor, {
+      props: { modelValue: [{ key: 1, name: 'Oli', qty: '4', unit: 'drum' }] },
+    })
+    expect(wrapper.get('select').element.value).toBe('__other')
+    expect(
+      (wrapper.get('input[placeholder^="Tulis satuan"]').element as HTMLInputElement).value,
+    ).toBe('drum')
   })
 })

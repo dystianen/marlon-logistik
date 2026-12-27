@@ -118,7 +118,7 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 | Truk | Dipilih dari truk aktif bertipe Lintas |
 | Customer | Dipilih atau dibuat baru |
 | Asal → Tujuan | Teks bebas |
-| Daftar barang | Satu atau lebih baris: nama barang, qty, satuan (sak, ton, unit, dll.) |
+| Daftar barang | Satu atau lebih baris: nama barang, qty, satuan. Satuan dipilih dari daftar (ton, kg, kubik, sak, karung, box, dus, unit, batang, palet, roll, lembar, liter, rit; default ton) atau "Lainnya…" untuk mengetik sendiri |
 | Harga | Total ongkos angkut yang ditagih ke customer (Rp) |
 | Modal berangkat | Uang yang dikeluarkan saat truk berangkat (uang jalan, solar, dll.) (Rp) |
 | Jasa muat | Upah muat barang ke truk, dibayar ke orang (Rp) |

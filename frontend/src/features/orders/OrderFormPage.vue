@@ -15,6 +15,7 @@ import PageHeader from '@/shared/ui/PageHeader.vue'
 import RupiahInput from '@/shared/ui/RupiahInput.vue'
 import { useOrder, useOrderMutations } from './api'
 import ItemsEditor, { type ItemRow } from './ItemsEditor.vue'
+import { DEFAULT_UNIT } from './units'
 import { validateOrderForm } from './validate'
 
 const props = defineProps<{ id?: number }>()
@@ -34,7 +35,7 @@ const form = reactive({
   customer: { id: null, name: '' } as CustomerChoice,
   origin: '',
   destination: '',
-  items: [{ key: 1, name: '', qty: '', unit: 'box' }] as ItemRow[],
+  items: [{ key: 1, name: '', qty: '', unit: DEFAULT_UNIT }] as ItemRow[],
   price: null as number | null,
   departureCost: null as number | null,
   loadingFee: null as number | null,
