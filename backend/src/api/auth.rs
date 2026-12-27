@@ -12,12 +12,15 @@ use crate::{
     config::Config,
     domain::{sessions, users, users::User},
     error::{AppError, AppResult},
+    password,
     state::AppState,
 };
 
 const SESSION_MAX_AGE_SECS: u32 = 30 * 24 * 60 * 60;
 const NOT_REGISTERED: &str =
     "Email ini belum terdaftar. Minta pemilik menambahkannya di Pengaturan.";
+const WRONG_LOGIN: &str = "Email atau password salah";
+const LOCKED: &str = "Terlalu banyak percobaan masuk. Coba lagi dalam 15 menit.";
 
 fn session_cookie(config: &Config, value: &str, max_age: u32) -> AppResult<HeaderValue> {
     let secure = if config.cookie_secure { "; Secure" } else { "" };
@@ -37,39 +40,42 @@ async fn login_response(state: &AppState, user: &User) -> AppResult<Response> {
 pub async fn config(State(state): State<AppState>) -> AppResult<Json<Value>> {
     let business = crate::domain::settings::get(&state.pool).await?;
     Ok(Json(json!({
-        "googleClientId": state.config.google_client_id,
         "devLogin": state.config.dev_login,
         "businessName": business.business_name,
     })))
 }
 
 #[derive(Deserialize)]
-pub struct GoogleBody {
-    credential: String,
+pub struct LoginBody {
+    email: String,
+    password: String,
 }
 
-pub async fn google(
+pub async fn login(
     State(state): State<AppState>,
-    ApiJson(body): ApiJson<GoogleBody>,
+    ApiJson(body): ApiJson<LoginBody>,
 ) -> AppResult<Response> {
-    let verifier = state
-        .google
-        .as_ref()
-        .ok_or_else(|| AppError::Validation("Login Google belum diaktifkan".into()))?;
-    let identity = verifier
-        .verify(&body.credential)
-        .await
-        .ok_or(AppError::Unauthorized)?;
-    let mut user = users::find_by_email(&state.pool, &identity.email)
-        .await?
-        .ok_or_else(|| AppError::UnauthorizedMsg(NOT_REGISTERED.into()))?;
-    if user.name.is_none() {
-        if let Some(name) = identity.name {
-            users::fill_name(&state.pool, user.id, &name).await?;
-            user.name = Some(name);
+    let email = body.email.trim().to_lowercase();
+    if state.login_limit.is_locked(&email) {
+        return Err(AppError::TooManyRequests(LOCKED.into()));
+    }
+    let found = users::find_for_login(&state.pool, &email).await?;
+    let (user, stored) = match found {
+        Some((u, h)) => (Some(u), h),
+        None => (None, None),
+    };
+    // Always verify, so an unknown email takes as long as a wrong password.
+    let ok = password::verify(&body.password, stored).await;
+    match user {
+        Some(user) if ok => {
+            state.login_limit.reset(&email);
+            login_response(&state, &user).await
+        }
+        _ => {
+            state.login_limit.record_failure(&email);
+            Err(AppError::UnauthorizedMsg(WRONG_LOGIN.into()))
         }
     }
-    login_response(&state, &user).await
 }
 
 #[derive(Deserialize)]

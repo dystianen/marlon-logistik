@@ -99,13 +99,20 @@ impl R2Storage {
         content_type: Option<&str>,
         body: Vec<u8>,
     ) -> reqwest::RequestBuilder {
-        let path = format!("/{}/{}", uri_encode(&self.bucket, false), uri_encode(key, true));
+        let path = format!(
+            "/{}/{}",
+            uri_encode(&self.bucket, false),
+            uri_encode(key, true)
+        );
         let payload_hash = hex::encode(Sha256::digest(&body));
         let now = Utc::now();
         let mut headers: Vec<(String, String)> = vec![
             ("host".into(), self.host.clone()),
             ("x-amz-content-sha256".into(), payload_hash.clone()),
-            ("x-amz-date".into(), now.format("%Y%m%dT%H%M%SZ").to_string()),
+            (
+                "x-amz-date".into(),
+                now.format("%Y%m%dT%H%M%SZ").to_string(),
+            ),
         ];
         if let Some(ct) = content_type {
             headers.push(("content-type".into(), ct.to_string()));
@@ -135,11 +142,20 @@ impl R2Storage {
 impl Storage for R2Storage {
     async fn put(&self, key: &str, content_type: &str, bytes: &[u8]) -> anyhow::Result<()> {
         let res = self
-            .request(reqwest::Method::PUT, key, Some(content_type), bytes.to_vec())
+            .request(
+                reqwest::Method::PUT,
+                key,
+                Some(content_type),
+                bytes.to_vec(),
+            )
             .send()
             .await?;
         if !res.status().is_success() {
-            bail!("R2 PUT {key}: {} {}", res.status(), res.text().await.unwrap_or_default());
+            bail!(
+                "R2 PUT {key}: {} {}",
+                res.status(),
+                res.text().await.unwrap_or_default()
+            );
         }
         Ok(())
     }
@@ -163,7 +179,11 @@ impl Storage for R2Storage {
             .await?;
         // S3 answers 204 for missing objects too.
         if !res.status().is_success() && res.status() != reqwest::StatusCode::NOT_FOUND {
-            bail!("R2 DELETE {key}: {} {}", res.status(), res.text().await.unwrap_or_default());
+            bail!(
+                "R2 DELETE {key}: {} {}",
+                res.status(),
+                res.text().await.unwrap_or_default()
+            );
         }
         Ok(())
     }
@@ -209,7 +229,11 @@ fn sign_v4(i: &SignInput) -> String {
         .collect();
     headers.sort_by(|a, b| a.0.cmp(b.0));
     let canonical_headers: String = headers.iter().map(|(k, v)| format!("{k}:{v}\n")).collect();
-    let signed_headers = headers.iter().map(|(k, _)| *k).collect::<Vec<_>>().join(";");
+    let signed_headers = headers
+        .iter()
+        .map(|(k, _)| *k)
+        .collect::<Vec<_>>()
+        .join(";");
     let canonical_request = format!(
         "{}\n{}\n\n{canonical_headers}\n{signed_headers}\n{}",
         i.method, i.path, i.payload_hash
@@ -245,7 +269,10 @@ mod tests {
     fn sigv4_matches_aws_example() {
         let empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
         let headers = vec![
-            ("host".to_string(), "examplebucket.s3.amazonaws.com".to_string()),
+            (
+                "host".to_string(),
+                "examplebucket.s3.amazonaws.com".to_string(),
+            ),
             ("range".to_string(), "bytes=0-9".to_string()),
             ("x-amz-content-sha256".to_string(), empty.to_string()),
             ("x-amz-date".to_string(), "20130524T000000Z".to_string()),
@@ -270,7 +297,10 @@ mod tests {
 
     #[test]
     fn uri_encode_keeps_unreserved_and_slash() {
-        assert_eq!(uri_encode("receipts/1/aB-_.~.jpg", true), "receipts/1/aB-_.~.jpg");
+        assert_eq!(
+            uri_encode("receipts/1/aB-_.~.jpg", true),
+            "receipts/1/aB-_.~.jpg"
+        );
         assert_eq!(uri_encode("a b/c", true), "a%20b/c");
         assert_eq!(uri_encode("a/b", false), "a%2Fb");
     }

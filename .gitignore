@@ -5,3 +5,4 @@ frontend/dist/
 .env
 backend/.env
 .superpowers/
+.env.production

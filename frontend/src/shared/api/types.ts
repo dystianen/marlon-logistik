@@ -10,7 +10,6 @@ export interface User {
 }
 
 export interface AppConfig {
-  googleClientId: string | null
   devLogin: boolean
   businessName: string
 }

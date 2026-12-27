@@ -67,14 +67,69 @@ pub async fn find_by_email(pool: &PgPool, email: &str) -> AppResult<Option<User>
     .await?)
 }
 
-/// Fills `name` the first time it is known.
-pub async fn fill_name(pool: &PgPool, id: i64, name: &str) -> AppResult<()> {
-    sqlx::query("UPDATE users SET name = $2 WHERE id = $1 AND name IS NULL")
-        .bind(id)
-        .bind(name)
-        .execute(pool)
-        .await?;
-    Ok(())
+/// The user with `email` and their password hash (`None` = no password yet).
+pub async fn find_for_login(
+    pool: &PgPool,
+    email: &str,
+) -> AppResult<Option<(User, Option<String>)>> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        id: i64,
+        email: String,
+        name: Option<String>,
+        password_hash: Option<String>,
+    }
+    let row: Option<Row> = sqlx::query_as(
+        "SELECT id, email, name, password_hash FROM users WHERE lower(email) = lower($1)",
+    )
+    .bind(email.trim())
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|r| {
+        (
+            User {
+                id: r.id,
+                email: r.email,
+                name: r.name,
+            },
+            r.password_hash,
+        )
+    }))
+}
+
+/// Stores a new password hash for user `id`.
+pub async fn set_password_hash(conn: &mut PgConnection, id: i64, hash: &str) -> AppResult<User> {
+    sqlx::query_as(&format!(
+        "UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING {COLS}"
+    ))
+    .bind(id)
+    .bind(hash)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(AppError::NotFound)
+}
+
+/// Gives `password` to every user without one. Returns how many were updated.
+pub async fn set_missing_passwords(pool: &PgPool, password: &str) -> AppResult<u64> {
+    if count_without_password(pool).await? == 0 {
+        return Ok(0);
+    }
+    let hash = crate::password::hash(password).await?;
+    Ok(
+        sqlx::query("UPDATE users SET password_hash = $1 WHERE password_hash IS NULL")
+            .bind(hash)
+            .execute(pool)
+            .await?
+            .rows_affected(),
+    )
+}
+
+pub async fn count_without_password(pool: &PgPool) -> AppResult<i64> {
+    Ok(
+        sqlx::query_scalar("SELECT count(*) FROM users WHERE password_hash IS NULL")
+            .fetch_one(pool)
+            .await?,
+    )
 }
 
 pub async fn list(pool: &PgPool) -> AppResult<Vec<User>> {
@@ -85,12 +140,22 @@ pub async fn list(pool: &PgPool) -> AppResult<Vec<User>> {
     )
 }
 
-pub async fn create(conn: &mut PgConnection, email: &str) -> AppResult<User> {
+/// Adds a user. `password_hash` comes from `crate::password::hash`.
+pub async fn create(
+    conn: &mut PgConnection,
+    email: &str,
+    name: Option<&str>,
+    password_hash: &str,
+) -> AppResult<User> {
     let email = normalize_email(email)?;
+    let name = name.map(str::trim).filter(|n| !n.is_empty());
     sqlx::query_as(&format!(
-        "INSERT INTO users (email) VALUES ($1) ON CONFLICT DO NOTHING RETURNING {COLS}"
+        "INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) \
+         ON CONFLICT DO NOTHING RETURNING {COLS}"
     ))
     .bind(email)
+    .bind(name)
+    .bind(password_hash)
     .fetch_optional(conn)
     .await?
     .ok_or_else(|| validation("Email sudah terdaftar"))

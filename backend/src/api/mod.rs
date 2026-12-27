@@ -1,7 +1,7 @@
 use axum::{
     extract::DefaultBodyLimit,
     middleware,
-    routing::{delete, get, patch, post},
+    routing::{delete, get, patch, post, put},
     Router,
 };
 
@@ -46,7 +46,7 @@ pub mod vehicles;
 pub fn router(state: &AppState) -> Router<AppState> {
     let mut router = Router::new()
         .route("/config", get(auth::config))
-        .route("/auth/google", post(auth::google))
+        .route("/auth/login", post(auth::login))
         .route("/auth/logout", post(auth::logout))
         .route("/me", get(auth::me))
         .route("/settings", get(settings::get).put(settings::put))
@@ -60,6 +60,7 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/notifications/{id}/read", post(notifications::read))
         .route("/users", get(users::list).post(users::create))
         .route("/users/{id}", delete(users::delete))
+        .route("/users/{id}/password", put(users::set_password))
         .route("/vehicles", get(vehicles::list).post(vehicles::create))
         .route(
             "/vehicles/{id}",

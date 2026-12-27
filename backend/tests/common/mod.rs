@@ -3,8 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use armada::{
-    build_app, config::Config, google::FakeGoogleVerifier, push::RecordingPushSender,
-    state::AppState, storage::LocalStorage,
+    build_app, config::Config, push::RecordingPushSender, state::AppState, storage::LocalStorage,
 };
 use axum::{
     body::Body,
@@ -44,7 +43,7 @@ impl TestApp {
         let state = AppState {
             pool: pool.clone(),
             config: Arc::new(config),
-            google: Some(Arc::new(FakeGoogleVerifier)),
+            login_limit: Default::default(),
             push: push.clone(),
             storage: Arc::new(LocalStorage::new(upload_dir.path().to_path_buf()).unwrap()),
             clock: Arc::new(move || *clock_now.lock().unwrap_or_else(|e| e.into_inner())),

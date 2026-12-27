@@ -6,9 +6,10 @@ use anyhow::Context;
 pub struct Config {
     pub database_url: String,
     pub bind_addr: String,
-    pub google_client_id: Option<String>,
     /// Seeded into `users` on startup when the table is empty.
     pub initial_user_emails: Vec<String>,
+    /// Given on startup to every user that has no password yet.
+    pub initial_password: Option<String>,
     pub cookie_secure: bool,
     pub dev_login: bool,
     pub upload_dir: PathBuf,
@@ -42,7 +43,6 @@ impl Config {
         Ok(Config {
             database_url: env_opt("DATABASE_URL").context("DATABASE_URL is required")?,
             bind_addr: env_opt("BIND_ADDR").unwrap_or_else(|| "127.0.0.1:8080".to_string()),
-            google_client_id: env_opt("GOOGLE_CLIENT_ID"),
             initial_user_emails: env_opt("INITIAL_USER_EMAILS")
                 .map(|v| {
                     v.split(',')
@@ -51,6 +51,9 @@ impl Config {
                         .collect()
                 })
                 .unwrap_or_default(),
+            initial_password: std::env::var("INITIAL_PASSWORD")
+                .ok()
+                .filter(|v| !v.is_empty()),
             cookie_secure: env_bool("COOKIE_SECURE", false),
             dev_login: env_bool("DEV_LOGIN", false),
             upload_dir: env_opt("UPLOAD_DIR")
@@ -70,8 +73,8 @@ impl Config {
         Config {
             database_url: "postgres://unused".to_string(),
             bind_addr: "127.0.0.1:0".to_string(),
-            google_client_id: Some("test-client".to_string()),
             initial_user_emails: vec![],
+            initial_password: None,
             cookie_secure: false,
             dev_login: true,
             upload_dir,

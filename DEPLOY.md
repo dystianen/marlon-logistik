@@ -7,11 +7,7 @@ Target: VPS kecil (1 core, 2 GB RAM, 40 GB disk) dengan satu domain. Aplikasi be
 ## 1. Prasyarat
 
 - **Domain**: record **A** (misalnya `armada.domainanda.com`) mengarah ke IP VPS. Tunggu sampai `ping armada.domainanda.com` menjawab dengan IP VPS.
-- **Google OAuth Client ID**:
-  1. Buka Google Cloud Console → APIs & Services → Credentials → *Create OAuth client ID* → tipe **Web application**.
-  2. Isi *Authorized JavaScript origins* dengan `https://armada.domainanda.com`.
-  3. Salin Client ID-nya (berakhiran `.apps.googleusercontent.com`).
-- **Email pengguna awal**: email Google pemilik dan admin.
+- **Email pengguna awal**: email pemilik dan admin (boleh email apa saja, tidak harus Gmail).
 
 ## 2. Siapkan server (sekali saja)
 
@@ -48,8 +44,8 @@ Edit `.env`:
 ```sh
 DOMAIN=armada.domainanda.com
 POSTGRES_PASSWORD=<acak, panjang: openssl rand -base64 24>
-GOOGLE_CLIENT_ID=<client id>.apps.googleusercontent.com
 INITIAL_USER_EMAILS=pemilik@gmail.com,admin@gmail.com
+INITIAL_PASSWORD=<password awal, minimal 8 karakter>
 ```
 
 Baris `COOKIE_SECURE`, `DEV_LOGIN`, `DATABASE_URL`, `BIND_ADDR`, dan `UPLOAD_DIR` boleh dibiarkan. `compose.yaml` menimpanya dengan nilai produksi (cookie aman, dev-login mati).
@@ -88,7 +84,7 @@ podman compose ps                 # db, backend, web harus "Up"
 curl https://armada.domainanda.com/healthz   # → ok
 ```
 
-Buka `https://armada.domainanda.com`, lalu login dengan akun Google yang ada di `INITIAL_USER_EMAILS`. Nama usaha, alamat, dan pengguna lain diatur dari menu **Pengaturan**.
+Buka `https://armada.domainanda.com`, lalu masuk dengan email dari `INITIAL_USER_EMAILS` dan password `INITIAL_PASSWORD`. **Segera ganti password** masing-masing di menu **Pengaturan → Pengguna** (ikon kunci). Nama usaha, alamat, dan pengguna lain diatur dari menu **Pengaturan**.
 
 ## 5. Backup harian
 
@@ -123,7 +119,8 @@ Migrasi database berjalan otomatis saat backend start. Data (volume `pgdata`, `u
 | Gejala | Cek |
 |---|---|
 | HTTPS gagal / sertifikat tidak terbit | DNS sudah mengarah ke VPS? Port 80 dan 443 terbuka? Lihat `podman compose logs web` |
-| Login Google ditolak | *Authorized JavaScript origins* harus persis `https://<DOMAIN>`. Emailnya terdaftar di `INITIAL_USER_EMAILS` atau di Pengaturan? |
+| "Email atau password salah" | Emailnya terdaftar di `INITIAL_USER_EMAILS` atau di Pengaturan? Pengguna lama tanpa password mendapat `INITIAL_PASSWORD` saat backend start. Lupa password: pengguna lain bisa menggantinya di Pengaturan |
+| "Terlalu banyak percobaan masuk" | 5 kali salah berturut-turut mengunci email itu 15 menit. Tunggu, atau restart backend |
 | Build berhenti / terkena OOM | Swap aktif? (`swapon --show`) |
 | Backend tidak start | `podman compose logs backend` (biasanya `.env` belum lengkap) |
 | Notifikasi HP tidak muncul | `VAPID_*` terisi dan HTTPS aktif? Pengguna sudah menekan "Aktifkan notifikasi" di perangkatnya? |

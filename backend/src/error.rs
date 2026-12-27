@@ -14,6 +14,7 @@ pub enum AppError {
     Validation(String),
     UnsupportedMediaType(String),
     PayloadTooLarge(String),
+    TooManyRequests(String),
     Internal(anyhow::Error),
 }
 
@@ -102,6 +103,7 @@ impl IntoResponse for AppError {
                 m,
             ),
             AppError::PayloadTooLarge(m) => (StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large", m),
+            AppError::TooManyRequests(m) => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests", m),
             AppError::Internal(e) => {
                 tracing::error!(error = ?e, "internal error");
                 (

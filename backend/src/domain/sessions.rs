@@ -1,4 +1,4 @@
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use crate::{
     error::AppResult,
@@ -37,6 +37,20 @@ pub async fn delete(pool: &PgPool, token: &str) -> AppResult<()> {
     sqlx::query("DELETE FROM sessions WHERE token_hash = $1")
         .bind(sha256_hex(token))
         .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Signs user `user_id` out everywhere except the session `keep` (if given).
+pub async fn delete_for_user(
+    conn: &mut PgConnection,
+    user_id: i64,
+    keep: Option<&str>,
+) -> AppResult<()> {
+    sqlx::query("DELETE FROM sessions WHERE user_id = $1 AND token_hash IS DISTINCT FROM $2")
+        .bind(user_id)
+        .bind(keep.map(sha256_hex))
+        .execute(conn)
         .await?;
     Ok(())
 }

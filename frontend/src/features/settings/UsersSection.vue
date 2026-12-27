@@ -1,18 +1,57 @@
 <script setup lang="ts">
-import { Trash2, UserPlus } from 'lucide-vue-next'
+import { KeyRound, Trash2, UserPlus } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useAuth } from '@/features/auth/store'
 import type { User } from '@/shared/api/types'
 import { useSubmit } from '@/shared/lib/useSubmit'
 import AppButton from '@/shared/ui/AppButton.vue'
+import AppInput from '@/shared/ui/AppInput.vue'
 import ConfirmDialog from '@/shared/ui/ConfirmDialog.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
-import { inputClass } from '@/shared/ui/inputClass'
+import Modal from '@/shared/ui/Modal.vue'
+import PasswordInput from '@/shared/ui/PasswordInput.vue'
 import { useSettingsMutations, useUsers } from './api'
 
+const MIN = 8
 const auth = useAuth()
 const { data } = useUsers()
-const email = ref('')
+const { addUser, removeUser, setPassword } = useSettingsMutations()
+
+const addOpen = ref(false)
+const form = ref({ email: '', name: '', password: '' })
+const add = useSubmit()
+async function submitAdd() {
+  const ok = await add.run(() => addUser.mutateAsync(form.value), 'Pengguna ditambahkan')
+  if (ok) {
+    addOpen.value = false
+    form.value = { email: '', name: '', password: '' }
+  }
+}
+
+const pwUser = ref<User | null>(null)
+const pwOpen = computed({
+  get: () => pwUser.value !== null,
+  set: (v) => {
+    if (!v) pwUser.value = null
+  },
+})
+const newPassword = ref('')
+const pw = useSubmit()
+function openPassword(u: User) {
+  newPassword.value = ''
+  pw.error.value = null
+  pwUser.value = u
+}
+async function submitPassword() {
+  const u = pwUser.value
+  if (!u) return
+  const ok = await pw.run(async () => {
+    await setPassword.mutateAsync({ id: u.id, password: newPassword.value })
+    return true
+  }, 'Password diganti')
+  if (ok) pwUser.value = null
+}
+
 const deleting = ref<User | null>(null)
 const deleteOpen = computed({
   get: () => deleting.value !== null,
@@ -20,62 +59,107 @@ const deleteOpen = computed({
     if (!v) deleting.value = null
   },
 })
-const { addUser, removeUser } = useSettingsMutations()
-const { busy, error, run } = useSubmit()
-
-async function add() {
-  const ok = await run(() => addUser.mutateAsync(email.value), 'Pengguna ditambahkan')
-  if (ok) email.value = ''
-}
+const del = useSubmit()
 async function remove() {
   const u = deleting.value
   deleting.value = null
-  if (u) await run(() => removeUser.mutateAsync(u.id), 'Pengguna dihapus')
+  if (u) await del.run(() => removeUser.mutateAsync(u.id), 'Pengguna dihapus')
 }
 </script>
 
 <template>
   <section class="card p-4 lg:p-5">
-    <h2 class="font-bold">Pengguna</h2>
-    <p class="mb-4 text-sm text-muted">
-      Email Google yang boleh masuk. Semua pengguna punya akses yang sama.
-    </p>
-    <FormAlert :message="error" class="mb-3" />
-    <ul class="mb-4 divide-y divide-line/70 rounded-xl border border-line">
+    <div class="mb-4 flex items-start justify-between gap-3">
+      <div>
+        <h2 class="font-bold">Pengguna</h2>
+        <p class="text-sm text-muted">
+          Yang boleh masuk dengan email dan password. Semua pengguna punya akses yang sama.
+        </p>
+      </div>
+      <AppButton size="sm" class="shrink-0" @click="addOpen = true"
+        ><UserPlus class="size-4" />Tambah</AppButton
+      >
+    </div>
+    <FormAlert :message="del.error.value" class="mb-3" />
+    <ul class="divide-y divide-line/70 rounded-xl border border-line">
       <li v-for="u in data" :key="u.id" class="flex items-center gap-3 px-3 py-2.5">
         <span
-          class="grid size-9 place-items-center rounded-full bg-primary-100 text-sm font-bold text-primary-900"
+          class="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-sm font-bold text-primary-900"
         >
           {{ (u.name ?? u.email).slice(0, 1).toUpperCase() }}
         </span>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-semibold">{{ u.name ?? u.email }}</p>
+          <p class="truncate text-sm font-semibold">
+            {{ u.name ?? u.email }}
+            <span v-if="u.id === auth.user?.id" class="font-normal text-muted">(Anda)</span>
+          </p>
           <p v-if="u.name" class="truncate text-xs text-muted">{{ u.email }}</p>
         </div>
-        <span v-if="u.id === auth.user?.id" class="text-xs font-semibold text-muted">Anda</span>
         <button
-          v-else
           type="button"
-          class="grid size-8 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
-          aria-label="Hapus pengguna"
+          class="grid size-9 place-items-center rounded-full text-muted hover:bg-primary-50 hover:text-primary-900"
+          :aria-label="`Ganti password ${u.email}`"
+          title="Ganti password"
+          @click="openPassword(u)"
+        >
+          <KeyRound class="size-4" />
+        </button>
+        <button
+          v-if="u.id !== auth.user?.id"
+          type="button"
+          class="grid size-9 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger"
+          :aria-label="`Hapus ${u.email}`"
+          title="Hapus pengguna"
           @click="deleting = u"
         >
           <Trash2 class="size-4" />
         </button>
       </li>
     </ul>
-    <form class="flex gap-2" @submit.prevent="add">
-      <input
-        v-model="email"
-        type="email"
-        required
-        :class="inputClass"
-        placeholder="email@gmail.com"
-      />
-      <AppButton type="submit" :loading="busy" class="shrink-0"
-        ><UserPlus class="size-4" />Tambah</AppButton
-      >
-    </form>
+
+    <Modal v-model="addOpen" title="Tambah pengguna">
+      <form class="flex flex-col gap-4" @submit.prevent="submitAdd">
+        <FormAlert :message="add.error.value" />
+        <AppInput
+          v-model="form.email"
+          label="Email"
+          type="email"
+          inputmode="email"
+          autocomplete="off"
+          required
+        />
+        <AppInput v-model="form.name" label="Nama" hint="Boleh dikosongkan" autocomplete="off" />
+        <PasswordInput
+          v-model="form.password"
+          label="Password"
+          :hint="`Minimal ${MIN} karakter. Berikan ke pengguna ini secara langsung.`"
+          autocomplete="new-password"
+          :minlength="MIN"
+          required
+        />
+        <AppButton type="submit" block :loading="add.busy.value">Tambah pengguna</AppButton>
+      </form>
+    </Modal>
+
+    <Modal v-model="pwOpen" :title="`Ganti password`">
+      <form class="flex flex-col gap-4" @submit.prevent="submitPassword">
+        <p class="text-sm text-muted">
+          Untuk <span class="font-semibold text-ink">{{ pwUser?.email }}</span>. Pengguna ini akan
+          keluar dari perangkat lain dan harus masuk lagi dengan password baru.
+        </p>
+        <FormAlert :message="pw.error.value" />
+        <PasswordInput
+          v-model="newPassword"
+          label="Password baru"
+          :hint="`Minimal ${MIN} karakter`"
+          autocomplete="new-password"
+          :minlength="MIN"
+          required
+        />
+        <AppButton type="submit" block :loading="pw.busy.value">Simpan password</AppButton>
+      </form>
+    </Modal>
+
     <ConfirmDialog
       v-model="deleteOpen"
       title="Hapus pengguna?"

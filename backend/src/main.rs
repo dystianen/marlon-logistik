@@ -5,7 +5,6 @@ use armada::{
     build_app,
     config::Config,
     domain::users,
-    google,
     push::{HttpPushSender, NoopPushSender, PushSender},
     state::AppState,
     storage::{LocalStorage, R2Storage, Storage},
@@ -37,6 +36,30 @@ async fn main() -> anyhow::Result<()> {
     if seeded > 0 {
         tracing::info!(users = seeded, "seeded initial users");
     }
+    match &config.initial_password {
+        Some(pw) => {
+            let n = users::set_missing_passwords(&pool, pw)
+                .await
+                .map_err(|e| anyhow::anyhow!("set initial passwords: {e:?}"))?;
+            if n > 0 {
+                tracing::info!(
+                    users = n,
+                    "gave INITIAL_PASSWORD to users without a password"
+                );
+            }
+        }
+        None => {
+            let n = users::count_without_password(&pool)
+                .await
+                .map_err(|e| anyhow::anyhow!("count users: {e:?}"))?;
+            if n > 0 {
+                tracing::warn!(
+                    users = n,
+                    "users without a password cannot sign in; set INITIAL_PASSWORD"
+                );
+            }
+        }
+    }
     let storage: Arc<dyn Storage> = match (
         &config.r2_account_id,
         &config.r2_bucket,
@@ -53,11 +76,6 @@ async fn main() -> anyhow::Result<()> {
         }
     };
 
-    let google = config
-        .google_client_id
-        .as_deref()
-        .map(|id| Arc::new(google::HttpGoogleVerifier::new(id)) as Arc<dyn google::GoogleVerifier>);
-    tracing::info!(enabled = google.is_some(), "google sign-in");
     let push: Arc<dyn PushSender> = match (&config.vapid_private_key, &config.vapid_subject) {
         (Some(key), Some(subject)) if config.vapid_public_key.is_some() => {
             Arc::new(HttpPushSender::new(key, subject)?)
@@ -69,7 +87,7 @@ async fn main() -> anyhow::Result<()> {
     let state = AppState {
         pool,
         config: Arc::new(config),
-        google,
+        login_limit: Default::default(),
         push,
         storage,
         clock: Arc::new(chrono::Utc::now),

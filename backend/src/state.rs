@@ -3,14 +3,14 @@ use std::sync::Arc;
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
-use crate::{config::Config, google::GoogleVerifier, push::PushSender, storage::Storage};
+use crate::{config::Config, login_limit::LoginLimiter, push::PushSender, storage::Storage};
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub config: Arc<Config>,
-    /// Google sign-in; `None` when `GOOGLE_CLIENT_ID` is not set.
-    pub google: Option<Arc<dyn GoogleVerifier>>,
+    /// Wrong-password lockout per email.
+    pub login_limit: Arc<LoginLimiter>,
     /// Web Push delivery (a no-op sender when push is not configured).
     pub push: Arc<dyn PushSender>,
     /// Photo files (local folder or Cloudflare R2).

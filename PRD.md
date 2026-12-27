@@ -57,7 +57,7 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 | Admin | Desktop | Mengecek dan merapikan data, mencatat pembayaran, pengeluaran bulanan, dan mencetak laporan |
 
 - Akses keduanya **sama persis**. Tidak ada peran.
-- Login dengan **Google**. Hanya email yang terdaftar di daftar pengguna yang bisa masuk. Pengguna pertama diambil dari env `INITIAL_USER_EMAILS`. Setelah itu daftar pengguna dikelola di halaman Pengaturan.
+- Login dengan **email + password**. Hanya email yang terdaftar di daftar pengguna yang bisa masuk. Pengguna pertama diambil dari env `INITIAL_USER_EMAILS` dengan password awal dari `INITIAL_PASSWORD`. Setelah itu daftar pengguna dan password dikelola di halaman Pengaturan.
 - Semua perubahan tercatat di **riwayat perubahan**: siapa, kapan, data apa, dan nilai sebelum dan sesudahnya.
 
 ---
@@ -216,7 +216,7 @@ Desain detail layar HP dan desktop diserahkan ke builder, mengikuti arah ini.
 | 1 | Repo | **Repo baru** (`~/Dev/armada`), mengambil pola dari cash-tracker seperlunya (opsi B, dipilih pemilik) |
 | 2 | Backend | Rust + axum + sqlx, PostgreSQL 16, migrasi otomatis saat start, REST `/api/*` |
 | 3 | Frontend | Vue 3 + Vite + TypeScript + vue-query + pinia + vue-router, ikon lucide |
-| 4 | Login | Google Identity Services (ID token diverifikasi backend), cookie session, daftar email yang diizinkan. Dev login untuk lokal |
+| 4 | Login | Email + password (hash Argon2id), kunci 15 menit setelah 5 kali salah, cookie session, daftar email yang diizinkan. Dev login (API saja) untuk test |
 | 5 | Uang | Integer Rupiah (`BIGINT`), tanpa desimal |
 | 6 | Foto | Dikompres di browser (sisi terpanjang ±1600px, JPEG), maks. 10 MB per foto, disimpan di bucket Cloudflare R2 private (atau volume disk `uploads` kalau R2 tidak dikonfigurasi), dan hanya bisa diakses lewat API yang butuh login |
 | 7 | Hapus data | Data dihapus permanen setelah konfirmasi, dan isinya tetap tersimpan di riwayat perubahan |
@@ -224,7 +224,7 @@ Desain detail layar HP dan desktop diserahkan ke builder, mengikuti arah ini.
 | 9 | Backup | Script `pg_dump` + arsip folder `uploads`; foto di R2 disalin dengan `rclone` |
 | 10 | Bahasa | Bahasa Indonesia saja, tanpa i18n |
 | 11 | Koneksi | **Online saja** (sinyal biasanya ada). PWA bisa di-install, tapi tanpa mode offline atau antrean sinkron |
-| 12 | Server | **Server sendiri**, terpisah dari cash-tracker. Caddy milik Armada memegang port 80/443. Domain dan Google Client ID baru diisi lewat `.env` |
+| 12 | Server | **Server sendiri**, terpisah dari cash-tracker. Caddy milik Armada memegang port 80/443. Domain dan password awal diisi lewat `.env` |
 | 13 | Data awal | Tidak ada fitur impor. Truk, pajak, dan DO lama yang belum lunas diinput manual. Semua tanggal boleh di masa lalu *(keputusan builder)* |
 
 ### Pendekatan yang dipertimbangkan

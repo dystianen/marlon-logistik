@@ -27,7 +27,7 @@ cd backend && set -a && . ../.env && set +a && cargo run
 cd frontend && npm install && npm run dev      # http://localhost:5173
 ```
 
-Saat `DEV_LOGIN=true`, halaman login menampilkan form "Mode pengembangan" untuk masuk dengan email yang terdaftar, tanpa Google.
+Isi `INITIAL_PASSWORD` di `.env` supaya pengguna dev yang belum punya password bisa masuk lewat halaman login.
 
 ### Tes
 
@@ -38,8 +38,9 @@ cd frontend && npm test && npm run typecheck && npm run lint
 
 ## Pengguna dan login
 
-- Login memakai Google. Buat OAuth Client ID (tipe *Web application*) di Google Cloud Console, isi *Authorized JavaScript origins* dengan `https://<domain>`, lalu isi `GOOGLE_CLIENT_ID` di `.env`.
-- Hanya email yang terdaftar yang bisa masuk. Saat database masih kosong, email di `INITIAL_USER_EMAILS` (dipisah koma) didaftarkan otomatis. Setelah itu, tambah atau hapus pengguna dari menu **Pengaturan**.
+- Login memakai **email + password**. Password disimpan sebagai hash Argon2. Lima kali salah berturut-turut mengunci email itu selama 15 menit.
+- Hanya email yang terdaftar yang bisa masuk. Saat database masih kosong, email di `INITIAL_USER_EMAILS` (dipisah koma) didaftarkan otomatis. Pengguna yang belum punya password mendapat `INITIAL_PASSWORD` saat backend start.
+- Tambah, hapus, dan ganti password pengguna dari menu **Pengaturan**. Mengganti password mengeluarkan pengguna itu dari perangkat lain.
 - Pemilik dan admin punya akses yang sama. Semua perubahan tercatat di **Riwayat perubahan**.
 
 ## Deploy ke server baru
@@ -52,15 +53,15 @@ Aplikasi ini memakai server sendiri, terpisah dari cash-tracker, karena Caddy-ny
    ```sh
    DOMAIN=armada.contoh.com
    POSTGRES_PASSWORD=<acak, panjang>
-   GOOGLE_CLIENT_ID=<client id>.apps.googleusercontent.com
    INITIAL_USER_EMAILS=pemilik@gmail.com,admin@gmail.com
+   INITIAL_PASSWORD=<password awal>
    ```
 4. Jalankan:
    ```sh
    podman compose up -d --build
    curl https://armada.contoh.com/healthz     # → ok
    ```
-5. Buka domain, lalu masuk dengan akun Google yang terdaftar.
+5. Buka domain, masuk dengan email terdaftar dan `INITIAL_PASSWORD`, lalu ganti password di **Pengaturan**.
 
 Untuk update, jalankan `git pull && podman compose up -d --build`. Migrasi database berjalan sendiri.
 
