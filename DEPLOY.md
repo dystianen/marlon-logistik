@@ -71,10 +71,9 @@ Notifikasi HP (opsional, tapi disarankan):
 
 ```sh
 ./scripts/vapid-keys.sh >> .env
-# lalu ganti baris VAPID_SUBJECT dengan email Anda: VAPID_SUBJECT=mailto:admin@domainanda.com
 ```
 
-Hapus baris `VAPID_*` yang kosong dari bagian atas `.env`, supaya tidak ada nilai ganda.
+Cukup satu baris `VAPID_PRIVATE_KEY`; kunci publik dihitung otomatis. Hapus baris `VAPID_PRIVATE_KEY=` yang kosong dari bagian atas `.env`, supaya tidak ada nilai ganda. `VAPID_SUBJECT` opsional (default `https://DOMAIN`).
 
 ## 4. Jalankan
 
@@ -123,7 +122,7 @@ Migrasi database berjalan otomatis saat backend start. Data (volume `pgdata`, `u
 | "Terlalu banyak percobaan masuk" | 5 kali salah berturut-turut mengunci email itu 15 menit. Tunggu, atau restart backend |
 | Build berhenti / terkena OOM | Swap aktif? (`swapon --show`) |
 | Backend tidak start | `podman compose logs backend` (biasanya `.env` belum lengkap) |
-| Notifikasi HP tidak muncul | `VAPID_*` terisi dan HTTPS aktif? Pengguna sudah menekan "Aktifkan notifikasi" di perangkatnya? |
+| Notifikasi HP tidak muncul | `VAPID_PRIVATE_KEY` terisi dan HTTPS aktif? `curl https://DOMAIN/api/push/key` harus berisi kunci, bukan `null`. Pengguna sudah menekan "Aktifkan notifikasi" di perangkatnya? |
 
 ## Kebutuhan sumber daya
 

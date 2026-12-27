@@ -18,7 +18,8 @@ pub struct Config {
     pub r2_bucket: Option<String>,
     pub r2_access_key_id: Option<String>,
     pub r2_secret_access_key: Option<String>,
-    /// Web Push (VAPID). Push is off unless all three are set.
+    /// Web Push (VAPID). Push is on when `VAPID_PRIVATE_KEY` is set; the
+    /// public key is derived from it and the subject defaults to `https://DOMAIN`.
     pub vapid_public_key: Option<String>,
     pub vapid_private_key: Option<String>,
     pub vapid_subject: Option<String>,
@@ -40,6 +41,7 @@ fn env_opt(name: &str) -> Option<String> {
 
 impl Config {
     pub fn from_env() -> anyhow::Result<Config> {
+        let vapid_private_key = env_opt("VAPID_PRIVATE_KEY");
         Ok(Config {
             database_url: env_opt("DATABASE_URL").context("DATABASE_URL is required")?,
             bind_addr: env_opt("BIND_ADDR").unwrap_or_else(|| "127.0.0.1:8080".to_string()),
@@ -63,9 +65,13 @@ impl Config {
             r2_bucket: env_opt("R2_BUCKET"),
             r2_access_key_id: env_opt("R2_ACCESS_KEY_ID"),
             r2_secret_access_key: env_opt("R2_SECRET_ACCESS_KEY"),
-            vapid_public_key: env_opt("VAPID_PUBLIC_KEY"),
-            vapid_private_key: env_opt("VAPID_PRIVATE_KEY"),
-            vapid_subject: env_opt("VAPID_SUBJECT"),
+            vapid_public_key: vapid_private_key
+                .as_deref()
+                .map(crate::push::public_key_from_private)
+                .transpose()?,
+            vapid_private_key,
+            vapid_subject: env_opt("VAPID_SUBJECT")
+                .or_else(|| env_opt("DOMAIN").map(|d| format!("https://{d}"))),
         })
     }
 

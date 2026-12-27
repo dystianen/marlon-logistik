@@ -38,6 +38,15 @@ pub trait PushSender: Send + Sync {
     async fn send(&self, sub: &Subscription, payload: &str) -> PushResult;
 }
 
+/// The browser-facing VAPID public key (uncompressed point, base64url) for a
+/// base64url private key.
+pub fn public_key_from_private(private_key: &str) -> anyhow::Result<String> {
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+    let builder = VapidSignatureBuilder::from_base64_no_sub(private_key)
+        .map_err(|e| anyhow::anyhow!("invalid VAPID_PRIVATE_KEY: {e}"))?;
+    Ok(URL_SAFE_NO_PAD.encode(builder.get_public_key()))
+}
+
 /// Used when VAPID keys are not configured.
 pub struct NoopPushSender;
 
@@ -203,5 +212,15 @@ mod tests {
         )
         .is_ok());
         assert!(HttpPushSender::new("not-a-key", "mailto:a@b.c").is_err());
+    }
+
+    #[test]
+    fn public_key_is_derived_from_private_key() {
+        // Pair made by scripts/vapid-keys.sh (openssl).
+        assert_eq!(
+            public_key_from_private("PvevxQZfv2G7-PUOOsaHAYJxGBDAFcGDtoJIf9TU9NY").unwrap(),
+            "BChB8jn6jYWi-JJJ6c0lKPfw4Ffjmx86MowMD0o6y3N90e1A_oD6ynjkSRzrIAm_xpnBsxol136JVd2zloRRrnM"
+        );
+        assert!(public_key_from_private("not-a-key").is_err());
     }
 }

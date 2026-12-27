@@ -70,7 +70,7 @@ Untuk update, jalankan `git pull && podman compose up -d --build`. Migrasi datab
 Lonceng notifikasi selalu aktif. Untuk notifikasi yang muncul di layar HP:
 
 ```sh
-./scripts/vapid-keys.sh >> .env      # lalu ganti VAPID_SUBJECT dengan email Anda
+./scripts/vapid-keys.sh >> .env      # satu baris VAPID_PRIVATE_KEY
 podman compose up -d                 # restart backend
 ```
 
