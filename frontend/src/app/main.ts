@@ -3,6 +3,7 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import { useAuth } from '@/features/auth/store'
+import { listenForInstall } from '@/features/install/useInstall'
 import { setUnauthorizedHandler } from '@/shared/api/client'
 import { queryClient } from '@/shared/api/queryClient'
 import App from './App.vue'
@@ -21,4 +22,5 @@ setUnauthorizedHandler(() => {
   }
 })
 
+listenForInstall()
 app.mount('#app')

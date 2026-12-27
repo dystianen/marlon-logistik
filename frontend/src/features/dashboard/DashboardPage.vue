@@ -14,6 +14,7 @@ import {
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth/store'
+import InstallBanner from '@/features/install/InstallBanner.vue'
 import ExpenseForm from '@/features/expenses/ExpenseForm.vue'
 import { useOrders } from '@/features/orders/api'
 import PaymentDialog from '@/features/orders/PaymentDialog.vue'
@@ -103,6 +104,8 @@ const actions = [
       </h1>
     </div>
   </div>
+
+  <InstallBanner />
 
   <div class="stagger grid grid-cols-1 gap-4 lg:grid-cols-12 [&>*]:min-w-0">
     <RouterLink

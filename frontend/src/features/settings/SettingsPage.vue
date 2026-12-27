@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight, History } from 'lucide-vue-next'
+import InstallSection from '@/features/install/InstallSection.vue'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import BusinessSection from './BusinessSection.vue'
 import CategoriesSection from './CategoriesSection.vue'
@@ -11,6 +12,7 @@ import UsersSection from './UsersSection.vue'
   <PageHeader title="Pengaturan" />
   <div class="stagger grid gap-4 lg:grid-cols-2 lg:items-start">
     <div class="flex flex-col gap-4">
+      <InstallSection />
       <PushSection />
       <BusinessSection />
       <RouterLink to="/history" class="card flex items-center gap-3 p-4 font-semibold">
