@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Doughnut } from 'vue-chartjs'
-import { type CostBreakdown, costChartData, doughnutOptions } from '@/shared/lib/charts'
+import {
+  type CostBreakdown,
+  costChartData,
+  doughnutOptions,
+  useChartPalette,
+} from '@/shared/lib/charts'
 import { formatRupiah, formatRupiahShort } from '@/shared/lib/rupiah'
 
 const props = defineProps<{ breakdown: CostBreakdown; revenue: number; profit: number }>()
-const data = computed(() => costChartData(props.breakdown))
+const palette = useChartPalette()
+const data = computed(() => costChartData(props.breakdown, palette.value))
 const total = computed(() => Object.values(props.breakdown).reduce((s, v) => s + v, 0))
 </script>
 

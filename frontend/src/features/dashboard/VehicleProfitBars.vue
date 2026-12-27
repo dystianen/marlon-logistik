@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { TEAL } from '@/shared/lib/charts'
+import { useChartPalette } from '@/shared/lib/charts'
 import { formatRupiahShort } from '@/shared/lib/rupiah'
 
 const props = defineProps<{ rows: { vehicleId: number; plate: string; profit: number }[] }>()
+const palette = useChartPalette()
 const max = computed(() => Math.max(1, ...props.rows.map((r) => Math.abs(r.profit))))
 </script>
 
@@ -25,7 +26,7 @@ const max = computed(() => Math.max(1, ...props.rows.map((r) => Math.abs(r.profi
             class="h-full rounded-full"
             :style="{
               width: `${Math.max(4, (Math.abs(r.profit) / max) * 100)}%`,
-              background: r.profit < 0 ? '#FF7D74' : TEAL[Math.min(i, 4)],
+              background: r.profit < 0 ? palette.loss : palette.series[i % palette.series.length],
             }"
           />
         </div>

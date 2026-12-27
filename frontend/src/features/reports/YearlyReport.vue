@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { Bar } from 'vue-chartjs'
 import { api } from '@/shared/api/client'
 import type { Yearly } from '@/shared/api/types'
-import { barOptions, trendChartData } from '@/shared/lib/charts'
+import { barOptionsFor, trendChartData, useChartPalette } from '@/shared/lib/charts'
 import { formatRupiah } from '@/shared/lib/rupiah'
 
 const props = defineProps<{ year: number }>()
@@ -12,7 +12,9 @@ const { data, isPending } = useQuery({
   queryKey: computed(() => ['reports', 'yearly', props.year]),
   queryFn: () => api<Yearly>('GET', `/reports/yearly?year=${props.year}`),
 })
-const chart = computed(() => (data.value ? trendChartData(data.value.months) : null))
+const palette = useChartPalette()
+const chart = computed(() => (data.value ? trendChartData(data.value.months, palette.value) : null))
+const chartOptions = computed(() => barOptionsFor(palette.value))
 const MONTHS = [
   'Januari',
   'Februari',
@@ -55,7 +57,7 @@ const cols = ['revenue', 'doCosts', 'maintenance', 'taxes', 'expenses', 'netProf
 
     <section v-if="chart" class="card no-print p-4 lg:p-5">
       <h2 class="mb-3 text-sm font-bold">Pendapatan & laba per bulan</h2>
-      <div class="h-64"><Bar :data="chart" :options="barOptions" /></div>
+      <div class="h-64"><Bar :data="chart" :options="chartOptions" /></div>
     </section>
 
     <section class="card overflow-hidden md:hidden print:hidden">
@@ -73,8 +75,13 @@ const cols = ['revenue', 'doCosts', 'maintenance', 'taxes', 'expenses', 'netProf
           <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg">
             <div
               class="h-full rounded-full"
-              :class="m.netProfit < 0 ? 'bg-danger' : 'bg-primary-700'"
-              :style="{ width: `${(Math.abs(m.netProfit) / maxAbs) * 100}%` }"
+              :style="{
+                width: `${(Math.abs(m.netProfit) / maxAbs) * 100}%`,
+                background:
+                  m.netProfit < 0
+                    ? palette.loss
+                    : `linear-gradient(90deg, ${palette.profit}, ${palette.profitEnd})`,
+              }"
             />
           </div>
           <p class="mt-1 text-xs text-muted">

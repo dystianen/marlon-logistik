@@ -53,6 +53,8 @@ export const useVehicle = (id: MaybeRefOrGetter<number>) =>
   useQuery({
     queryKey: computed(() => ['vehicles', 'detail', toValue(id)]),
     queryFn: () => api<VehicleDetail>('GET', `/vehicles/${toValue(id)}`),
+    // 0 = no truck picked yet (e.g. the dashboard's quick maintenance form).
+    enabled: computed(() => toValue(id) > 0),
   })
 
 export const useDueTaxes = () =>

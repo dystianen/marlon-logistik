@@ -231,7 +231,9 @@ const actions = [
       <TrendChart v-if="d" :points="d.trend" />
     </section>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 lg:col-span-12">
+    <div
+      class="glass flex flex-wrap items-center justify-between gap-2 rounded-[22px] py-1.5 pr-1.5 pl-4 lg:col-span-12"
+    >
       <h2 class="text-sm font-bold">Biaya &amp; laba {{ month }}</h2>
       <div class="inline-flex rounded-full bg-bg p-1" role="group" aria-label="Filter tipe armada">
         <button

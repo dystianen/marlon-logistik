@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { costChartData, percentChange, shortMonth, trendChartData } from '@/shared/lib/charts'
+import {
+  costChartData,
+  PALETTES,
+  percentChange,
+  shortMonth,
+  trendChartData,
+} from '@/shared/lib/charts'
 
 describe('percentChange', () => {
   it('compares with the previous month', () => {
@@ -25,7 +31,9 @@ describe('chart data', () => {
     expect(d.labels).toEqual(['Nov', 'Des'])
     expect(d.datasets[0].label).toBe('Pendapatan')
     expect(d.datasets[1].label).toBe('Laba')
-    expect(d.datasets[1].backgroundColor).toEqual(['#2AB5A8', '#FF7D74'])
+    const fill = d.datasets[1].backgroundColor as (ctx: unknown) => unknown
+    expect(fill({ raw: 9000000, chart: {} })).toBe(PALETTES.dark.profit)
+    expect(fill({ raw: -800000, chart: {} })).toBe(PALETTES.dark.loss)
   })
   it('drops empty cost slices and returns null when all are zero', () => {
     const d = costChartData({
@@ -43,10 +51,27 @@ describe('chart data', () => {
   })
 })
 
+describe('chart palettes', () => {
+  it('uses a separate, deeper palette in light mode', () => {
+    const points = [{ month: '2026-12', revenue: 5, netProfit: 2 }]
+    const dark = trendChartData(points, PALETTES.dark)
+    const light = trendChartData(points, PALETTES.light)
+    const swatch = (fill: unknown) => (fill as (ctx: unknown) => unknown)({ raw: 5, chart: {} })
+    expect(swatch(dark.datasets[0].backgroundColor)).toBe(PALETTES.dark.revenue)
+    expect(swatch(light.datasets[0].backgroundColor)).toBe(PALETTES.light.revenue)
+    expect(PALETTES.light.revenue).not.toBe(PALETTES.dark.revenue)
+  })
+  it('gives every cost slice its own colour', () => {
+    const all = { departure: 1, handling: 1, maintenance: 1, taxes: 1, expenses: 1, trips: 1 }
+    const colors = costChartData(all, PALETTES.light)!.datasets[0].backgroundColor
+    expect(new Set(colors).size).toBe(6)
+  })
+})
+
 describe('chart options', () => {
   it('has no tooltip on the small donut (the legend lists every amount)', async () => {
-    const { doughnutOptions, barOptions } = await import('@/shared/lib/charts')
+    const { doughnutOptions, barOptionsFor } = await import('@/shared/lib/charts')
     expect(doughnutOptions.plugins?.tooltip?.enabled).toBe(false)
-    expect(barOptions.plugins?.tooltip?.displayColors).toBe(false)
+    expect(barOptionsFor().plugins?.tooltip?.displayColors).toBe(false)
   })
 })
