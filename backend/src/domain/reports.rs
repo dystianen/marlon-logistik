@@ -83,6 +83,17 @@ pub struct ProfitLoss {
 }
 
 pub async fn profit_loss(pool: &PgPool, p: &Period) -> AppResult<ProfitLoss> {
+    profit_loss_for(pool, p, None).await
+}
+
+/// [`profit_loss`] limited to vehicles of `category` (`lintas` / `operasional`). With a
+/// category, only costs tied to a vehicle of that category count: expenses without a vehicle
+/// (salaries, rent) are left out.
+pub async fn profit_loss_for(
+    pool: &PgPool,
+    p: &Period,
+    category: Option<&str>,
+) -> AppResult<ProfitLoss> {
     let (revenue, departure, loading, unloading, order_count, provisional_count): (
         i64,
         i64,
@@ -99,21 +110,28 @@ pub async fn profit_loss(pool: &PgPool, p: &Period) -> AppResult<ProfitLoss> {
                COUNT(*) FILTER (WHERE o.status <> 'batal'), \
                COUNT(*) FILTER (WHERE o.status <> 'batal' AND r.id IS NULL) \
              FROM delivery_orders o LEFT JOIN receipts r ON r.do_id = o.id \
-             WHERE o.date BETWEEN $1 AND $2",
+             JOIN vehicles v ON v.id = o.vehicle_id \
+             WHERE o.date BETWEEN $1 AND $2 AND ($3::text IS NULL OR v.category = $3)",
     )
     .bind(p.from)
     .bind(p.to)
+    .bind(category)
     .fetch_one(pool)
     .await?;
     let (maintenance, taxes, expenses, trips): (i64, i64, i64, i64) = sqlx::query_as(
         "SELECT \
-           (SELECT COALESCE(SUM(cost), 0) FROM maintenances WHERE date BETWEEN $1 AND $2)::bigint, \
-           (SELECT COALESCE(SUM(cost), 0) FROM vehicle_taxes WHERE paid_date BETWEEN $1 AND $2)::bigint, \
-           (SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE date BETWEEN $1 AND $2)::bigint, \
-           (SELECT COALESCE(SUM(amount), 0) FROM operational_trips WHERE date BETWEEN $1 AND $2)::bigint",
+           (SELECT COALESCE(SUM(x.cost), 0) FROM maintenances x JOIN vehicles v ON v.id = x.vehicle_id \
+             WHERE x.date BETWEEN $1 AND $2 AND ($3::text IS NULL OR v.category = $3))::bigint, \
+           (SELECT COALESCE(SUM(x.cost), 0) FROM vehicle_taxes x JOIN vehicles v ON v.id = x.vehicle_id \
+             WHERE x.paid_date BETWEEN $1 AND $2 AND ($3::text IS NULL OR v.category = $3))::bigint, \
+           (SELECT COALESCE(SUM(x.amount), 0) FROM expenses x LEFT JOIN vehicles v ON v.id = x.vehicle_id \
+             WHERE x.date BETWEEN $1 AND $2 AND ($3::text IS NULL OR v.category = $3))::bigint, \
+           (SELECT COALESCE(SUM(x.amount), 0) FROM operational_trips x JOIN vehicles v ON v.id = x.vehicle_id \
+             WHERE x.date BETWEEN $1 AND $2 AND ($3::text IS NULL OR v.category = $3))::bigint",
     )
     .bind(p.from)
     .bind(p.to)
+    .bind(category)
     .fetch_one(pool)
     .await?;
     let total = departure + loading + unloading;

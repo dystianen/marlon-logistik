@@ -166,9 +166,7 @@ async fn users_and_settings_are_admin_only(pool: PgPool) {
     let app = TestApp::new(pool).await;
     let admin = app.login("admin@x.id").await;
     let s = staf(&app, "staf@x.id").await;
-    let (_, me) = app
-        .request(Method::GET, "/api/me", None, Some(&s))
-        .await;
+    let (_, me) = app.request(Method::GET, "/api/me", None, Some(&s)).await;
     let me_id = me["id"].as_i64().unwrap();
 
     let new_user = json!({ "email": "baru@x.id", "password": "rahasia-123" });

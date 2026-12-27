@@ -5,7 +5,7 @@ use crate::domain::access::require_admin;
 use crate::{
     domain::{
         audit::{self, record, snapshot, AuditEntry, AuditFilter},
-        dashboard::{self, Dashboard},
+        dashboard::{self, Dashboard, MonthCosts},
         settings::{self, BusinessSettings},
     },
     error::AppResult,
@@ -55,4 +55,20 @@ pub async fn dashboard(
     State(state): State<AppState>,
 ) -> AppResult<Json<Dashboard>> {
     Ok(Json(dashboard::build(&state).await?))
+}
+
+#[derive(serde::Deserialize)]
+pub struct CostsQuery {
+    category: Option<String>,
+}
+
+/// This month's cost breakdown for the dashboard, for all vehicles or one category.
+pub async fn dashboard_costs(
+    _: CurrentUser,
+    State(state): State<AppState>,
+    ApiQuery(q): ApiQuery<CostsQuery>,
+) -> AppResult<Json<MonthCosts>> {
+    Ok(Json(
+        dashboard::month_costs(&state, q.category.as_deref()).await?,
+    ))
 }

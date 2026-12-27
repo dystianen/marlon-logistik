@@ -198,6 +198,9 @@ Untuk DO yang batal, harganya tidak dihitung, tapi modal berangkat dan jasa muat
 - Kartu utama: **laba bulan ini**.
 - Ringkasan: DO yang sedang jalan (Berangkat), DO belum lunas (beserta total piutang), pajak yang hampir atau sudah jatuh tempo.
 - Aksi cepat: **+ DO**, **Catat Penerimaan** (memilih dari DO yang statusnya Berangkat), **+ Biaya** (maintenance / pajak / pengeluaran), **+ Pembayaran**.
+- Kartu **Biaya bulan ini** (dengan pendapatan, total biaya, dan laba) dan **Laba per truk** punya filter **Semua / Lintas / Operasional**:
+  - Semua: semua biaya, termasuk pengeluaran umum tanpa kendaraan (gaji, sewa).
+  - Lintas / Operasional: hanya pendapatan dan biaya yang tercatat pada kendaraan dengan tipe itu, yaitu biaya DO, maintenance, pajak, pengeluaran yang dikaitkan ke kendaraan, dan uang jalan. Kendaraan operasional tidak punya pendapatan, jadi labanya negatif sebesar biayanya.
 - Daftar DO terbaru.
 
 ### 3.11 Pengaturan

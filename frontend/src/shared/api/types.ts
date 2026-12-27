@@ -320,7 +320,15 @@ export interface Dashboard {
     expenses: number
     trips: number
   }
-  vehicleProfit: { vehicleId: number; plate: string; profit: number }[]
+  vehicleProfit: { vehicleId: number; plate: string; category: VehicleCategory; profit: number }[]
+}
+
+/** This month's costs for the dashboard, for all vehicles or one category. */
+export interface MonthCosts {
+  category: VehicleCategory | null
+  revenue: number
+  profit: number
+  costBreakdown: Dashboard['costBreakdown']
 }
 
 export interface MonthRow {

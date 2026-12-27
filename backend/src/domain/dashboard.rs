@@ -7,8 +7,9 @@ use crate::{
         payments,
         reports::{self, Period},
         taxes::{self, DueTax},
+        vehicles,
     },
-    error::AppResult,
+    error::{validation, AppResult},
     state::AppState,
 };
 
@@ -26,7 +27,7 @@ pub struct Dashboard {
     /// Last 6 months, oldest first, ending with the current month.
     pub trend: Vec<TrendPoint>,
     pub cost_breakdown: CostBreakdown,
-    /// Profit per truck this month, top 5.
+    /// Profit per truck this month, best first (the app shows the top 5 per category).
     pub vehicle_profit: Vec<VehicleProfit>,
 }
 
@@ -55,7 +56,49 @@ pub struct CostBreakdown {
 pub struct VehicleProfit {
     pub vehicle_id: i64,
     pub plate: String,
+    /// `lintas` or `operasional`.
+    pub category: String,
     pub profit: i64,
+}
+
+impl From<&reports::ProfitLoss> for CostBreakdown {
+    fn from(pl: &reports::ProfitLoss) -> Self {
+        CostBreakdown {
+            departure: pl.do_costs.departure,
+            handling: pl.do_costs.loading + pl.do_costs.unloading,
+            maintenance: pl.maintenance,
+            taxes: pl.taxes,
+            expenses: pl.expenses,
+            trips: pl.trips,
+        }
+    }
+}
+
+/// This month's costs, revenue and profit, optionally for one vehicle category.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonthCosts {
+    pub category: Option<String>,
+    pub revenue: i64,
+    pub profit: i64,
+    pub cost_breakdown: CostBreakdown,
+}
+
+pub async fn month_costs(state: &AppState, category: Option<&str>) -> AppResult<MonthCosts> {
+    let category = match category.map(str::trim).filter(|c| !c.is_empty()) {
+        None => None,
+        Some(c) if vehicles::CATEGORIES.contains(&c) => Some(c),
+        Some(_) => return Err(validation("Tipe armada tidak valid")),
+    };
+    let today = state.today();
+    let first = today.with_day(1).unwrap_or(today);
+    let pl = reports::profit_loss_for(&state.pool, &reports::month_of(first), category).await?;
+    Ok(MonthCosts {
+        category: category.map(str::to_string),
+        revenue: pl.revenue,
+        profit: pl.net_profit,
+        cost_breakdown: CostBreakdown::from(&pl),
+    })
 }
 
 pub async fn build(state: &AppState) -> AppResult<Dashboard> {
@@ -106,19 +149,12 @@ pub async fn build(state: &AppState) -> AppResult<Dashboard> {
         .map(|r| VehicleProfit {
             vehicle_id: r.vehicle_id,
             plate: r.plate,
+            category: r.category,
             profit: r.profit,
         })
         .collect();
     vehicle_profit.sort_by_key(|v| std::cmp::Reverse(v.profit));
-    vehicle_profit.truncate(5);
-    let cost_breakdown = CostBreakdown {
-        departure: pl.do_costs.departure,
-        handling: pl.do_costs.loading + pl.do_costs.unloading,
-        maintenance: pl.maintenance,
-        taxes: pl.taxes,
-        expenses: pl.expenses,
-        trips: pl.trips,
-    };
+    let cost_breakdown = CostBreakdown::from(&pl);
     Ok(Dashboard {
         prev_month_profit,
         trend,

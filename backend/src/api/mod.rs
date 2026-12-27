@@ -54,6 +54,7 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/settings", get(settings::get).put(settings::put))
         .route("/audit", get(settings::audit_list))
         .route("/dashboard", get(settings::dashboard))
+        .route("/dashboard/costs", get(settings::dashboard_costs))
         .route("/notifications", get(notifications::list))
         .route("/push/key", get(push::key))
         .route("/push/subscriptions", post(push::subscribe))

@@ -22,7 +22,7 @@ import { useVehicles } from '@/features/vehicles/api'
 import MaintenanceForm from '@/features/vehicles/MaintenanceForm.vue'
 import TaxForm from '@/features/vehicles/TaxForm.vue'
 import { api } from '@/shared/api/client'
-import type { Dashboard, OrderView, Vehicle } from '@/shared/api/types'
+import type { Dashboard, MonthCosts, OrderView, Vehicle, VehicleCategory } from '@/shared/api/types'
 import { formatDate, greeting, monthLabel, monthParam } from '@/shared/lib/date'
 import { percentChange } from '@/shared/lib/charts'
 import { formatRupiah, formatRupiahShort } from '@/shared/lib/rupiah'
@@ -42,6 +42,38 @@ const { data: d, isPending } = useQuery({
   queryFn: () => api<Dashboard>('GET', '/dashboard'),
 })
 const month = monthLabel(monthParam(new Date()))
+
+/** Costs and per-truck profit: all vehicles, or only lintas / operasional. */
+const costFilter = ref<VehicleCategory | null>(null)
+const COST_FILTERS: { value: VehicleCategory | null; label: string }[] = [
+  { value: null, label: 'Semua' },
+  { value: 'lintas', label: 'Lintas' },
+  { value: 'operasional', label: 'Operasional' },
+]
+const { data: filteredCosts } = useQuery({
+  queryKey: computed(() => ['dashboard', 'costs', costFilter.value]),
+  queryFn: () => api<MonthCosts>('GET', `/dashboard/costs?category=${costFilter.value}`),
+  enabled: computed(() => costFilter.value !== null),
+})
+const costs = computed(() => {
+  if (costFilter.value === null)
+    return d.value
+      ? {
+          breakdown: d.value.costBreakdown,
+          revenue: d.value.monthRevenue,
+          profit: d.value.monthProfit,
+        }
+      : null
+  const f = filteredCosts.value
+  return f && f.category === costFilter.value
+    ? { breakdown: f.costBreakdown, revenue: f.revenue, profit: f.profit }
+    : null
+})
+const vehicleRows = computed(() =>
+  (d.value?.vehicleProfit ?? [])
+    .filter((r) => costFilter.value === null || r.category === costFilter.value)
+    .slice(0, 5),
+)
 const delta = computed(() =>
   d.value ? percentChange(d.value.monthProfit, d.value.prevMonthProfit) : null,
 )
@@ -199,14 +231,44 @@ const actions = [
       <TrendChart v-if="d" :points="d.trend" />
     </section>
 
+    <div class="flex flex-wrap items-center justify-between gap-2 lg:col-span-12">
+      <h2 class="text-sm font-bold">Biaya &amp; laba {{ month }}</h2>
+      <div class="inline-flex rounded-full bg-bg p-1" role="group" aria-label="Filter tipe armada">
+        <button
+          v-for="f in COST_FILTERS"
+          :key="f.label"
+          type="button"
+          class="press h-8 rounded-full px-3.5 text-xs font-semibold transition"
+          :class="
+            costFilter === f.value ? 'bg-primary-900 text-white' : 'text-muted hover:text-ink'
+          "
+          :aria-pressed="costFilter === f.value"
+          @click="costFilter = f.value"
+        >
+          {{ f.label }}
+        </button>
+      </div>
+    </div>
+
     <section class="card p-4 lg:col-span-6 lg:p-5">
-      <h2 class="mb-3 text-sm font-bold">Biaya {{ month }}</h2>
+      <div class="mb-3 flex items-baseline justify-between gap-2">
+        <h2 class="text-sm font-bold">Biaya {{ month }}</h2>
+        <span v-if="costFilter === 'lintas'" class="text-xs text-muted">Truk lintas saja</span>
+        <span v-else-if="costFilter === 'operasional'" class="text-xs text-muted">
+          Kendaraan operasional saja
+        </span>
+      </div>
       <CostDonut
-        v-if="d"
-        :breakdown="d.costBreakdown"
-        :revenue="d.monthRevenue"
-        :profit="d.monthProfit"
+        v-if="costs"
+        :breakdown="costs.breakdown"
+        :revenue="costs.revenue"
+        :profit="costs.profit"
       />
+      <div v-else class="skeleton h-40 rounded-2xl" />
+      <p v-if="costFilter" class="mt-3 text-[11px] text-muted">
+        Hanya biaya yang tercatat pada kendaraan. Pengeluaran umum seperti gaji dan sewa ada di
+        "Semua".
+      </p>
     </section>
 
     <section class="card p-4 lg:col-span-6 lg:p-5">
@@ -214,7 +276,7 @@ const actions = [
         <h2 class="text-sm font-bold">Laba per truk</h2>
         <span class="text-xs text-muted">{{ month }}</span>
       </div>
-      <VehicleProfitBars v-if="d" :rows="d.vehicleProfit" />
+      <VehicleProfitBars v-if="d" :rows="vehicleRows" />
     </section>
 
     <section v-if="d?.taxesDue.length" class="card p-4 lg:col-span-5">

@@ -9,7 +9,7 @@ const max = computed(() => Math.max(1, ...props.rows.map((r) => Math.abs(r.profi
 
 <template>
   <p v-if="!rows.length" class="py-10 text-center text-sm text-muted">
-    Belum ada aktivitas truk bulan ini.
+    Belum ada aktivitas kendaraan bulan ini.
   </p>
   <ul v-else class="flex flex-col gap-3">
     <li v-for="(r, i) in rows" :key="r.vehicleId">

@@ -167,3 +167,95 @@ async fn trips_count_as_costs_in_reports(pool: PgPool) {
     assert_eq!(y["months"][10]["expenses"], 99);
     assert_eq!(y["totals"]["netProfit"], -500_099);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn dashboard_costs_split_by_vehicle_category(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    app.set_now(chrono::TimeZone::with_ymd_and_hms(&chrono::Utc, 2026, 12, 15, 3, 0, 0).unwrap());
+    let c = app.login("a@x.id").await;
+    let op = operational(&app, &c).await;
+    let lintas = make_vehicle(&app, &c, "B 1").await;
+    common::make_order(&app, &c, lintas, "2026-12-05", 1_000_000, 200_000, 50_000).await;
+    trip(
+        &app,
+        &c,
+        op,
+        json!({ "date": "2026-12-06", "destination": "Gresik", "amount": 300_000 }),
+    )
+    .await;
+    for (v, cost) in [(lintas, 100_000), (op, 40_000)] {
+        app.request(
+            Method::POST,
+            &format!("/api/vehicles/{v}/maintenances"),
+            Some(json!({ "date": "2026-12-07", "description": "Servis", "cost": cost })),
+            Some(&c),
+        )
+        .await;
+    }
+    // An expense not tied to a vehicle only counts under "Semua".
+    let cat: i64 = sqlx::query_scalar("SELECT id FROM expense_categories LIMIT 1")
+        .fetch_one(&app.pool)
+        .await
+        .unwrap();
+    let (s, b) = app
+        .request(
+            Method::POST,
+            "/api/expenses",
+            Some(json!({ "date": "2026-12-08", "categoryId": cat, "amount": 70_000 })),
+            Some(&c),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{b}");
+
+    let get = |q: &'static str| {
+        let app = &app;
+        let c = c.clone();
+        async move {
+            app.request(
+                Method::GET,
+                &format!("/api/dashboard/costs{q}"),
+                None,
+                Some(&c),
+            )
+            .await
+        }
+    };
+    let (_, all) = get("").await;
+    assert_eq!(all["revenue"], 1_000_000);
+    assert_eq!(all["costBreakdown"]["maintenance"], 140_000);
+    assert_eq!(all["costBreakdown"]["expenses"], 70_000);
+    assert_eq!(
+        all["profit"],
+        1_000_000 - 250_000 - 140_000 - 70_000 - 300_000
+    );
+
+    let (_, l) = get("?category=lintas").await;
+    assert_eq!(l["revenue"], 1_000_000);
+    assert_eq!(l["costBreakdown"]["departure"], 200_000);
+    assert_eq!(l["costBreakdown"]["maintenance"], 100_000);
+    assert_eq!(l["costBreakdown"]["expenses"], 0);
+    assert_eq!(l["costBreakdown"]["trips"], 0);
+    assert_eq!(l["profit"], 1_000_000 - 250_000 - 100_000);
+
+    let (_, o) = get("?category=operasional").await;
+    assert_eq!(o["revenue"], 0);
+    assert_eq!(o["costBreakdown"]["departure"], 0);
+    assert_eq!(o["costBreakdown"]["maintenance"], 40_000);
+    assert_eq!(o["costBreakdown"]["trips"], 300_000);
+    assert_eq!(o["profit"], -340_000);
+
+    let (s, _) = get("?category=pribadi").await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Every vehicle is listed with its category, so the app can filter.
+    let (_, d) = app
+        .request(Method::GET, "/api/dashboard", None, Some(&c))
+        .await;
+    let cats: Vec<&str> = d["vehicleProfit"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["category"].as_str().unwrap())
+        .collect();
+    assert!(cats.contains(&"lintas") && cats.contains(&"operasional"));
+}
