@@ -58,6 +58,19 @@ describe('PhotoPicker', () => {
   })
 })
 
+describe('PhotoPicker sources', () => {
+  it('offers the camera and the gallery', async () => {
+    const { default: PhotoPicker } = await import('@/shared/ui/PhotoPicker.vue')
+    const wrapper = mount(PhotoPicker, { props: { ...paths, photos: [] } })
+    const inputs = wrapper.findAll('input[type=file]')
+    expect(inputs).toHaveLength(2)
+    expect(inputs[0]!.attributes('capture')).toBe('environment')
+    expect(inputs[1]!.attributes('capture')).toBeUndefined()
+    expect(wrapper.text()).toContain('Kamera')
+    expect(wrapper.text()).toContain('Galeri')
+  })
+})
+
 describe('PhotoPicker delete', () => {
   it('asks before deleting a photo', async () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))

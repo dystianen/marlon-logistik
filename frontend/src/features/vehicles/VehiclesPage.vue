@@ -58,7 +58,7 @@ const subtitle = (v: Vehicle) => [v.kind, v.year].filter(Boolean).join(' · ') |
     </button>
   </div>
 
-  <div v-if="isPending" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+  <div v-if="isPending" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
     <div v-for="i in 3" :key="i" class="card h-24 animate-pulse" />
   </div>
   <div v-else-if="!data?.length" class="card">
@@ -81,8 +81,8 @@ const subtitle = (v: Vehicle) => [v.kind, v.year].filter(Boolean).join(' · ') |
         </h2>
         <p class="text-xs text-muted">{{ s.hint }}</p>
       </div>
-      <ul class="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <li v-for="v in s.items" :key="v.id">
+      <ul class="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <li v-for="v in s.items" :key="v.id" class="min-w-0">
           <button
             type="button"
             class="card flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5"

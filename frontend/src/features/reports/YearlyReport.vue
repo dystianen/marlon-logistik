@@ -36,7 +36,7 @@ const cols = ['revenue', 'doCosts', 'maintenance', 'taxes', 'expenses', 'netProf
 <template>
   <div v-if="isPending" class="card h-80 animate-pulse" />
   <div v-else-if="data" class="flex flex-col gap-4">
-    <div class="grid gap-3 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div class="hero p-5 sm:col-span-1">
         <p class="text-xs font-semibold tracking-wider text-white/60 uppercase">
           Laba bersih {{ data.year }}

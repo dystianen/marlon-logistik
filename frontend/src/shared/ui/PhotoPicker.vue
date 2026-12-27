@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Camera, LoaderCircle, X } from 'lucide-vue-next'
+import { Camera, Images, LoaderCircle, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { api, ApiError, apiUpload } from '@/shared/api/client'
 import { compressImage } from '@/shared/lib/compressImage'
@@ -20,6 +20,11 @@ const props = withDefaults(
   { noun: 'surat jalan' },
 )
 const emit = defineEmits<{ changed: [] }>()
+
+const sources = [
+  { key: 'camera', label: 'Kamera', icon: Camera, capture: 'environment' as const },
+  { key: 'gallery', label: 'Galeri', icon: Images, capture: undefined },
+]
 
 const busy = ref(0)
 const error = ref<string | null>(null)
@@ -87,21 +92,32 @@ async function remove() {
           <X class="size-4" />
         </button>
       </div>
-      <label
-        class="flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary-200 bg-primary-50 text-xs font-semibold text-accent"
+      <div
+        v-if="busy"
+        class="flex aspect-[3/4] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary-200 bg-primary-50 text-xs font-semibold text-accent"
       >
-        <LoaderCircle v-if="busy" class="size-6 animate-spin" />
-        <Camera v-else class="size-6" />
-        {{ busy ? 'Mengunggah…' : `Foto ${noun}` }}
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          multiple
-          class="sr-only"
-          @change="onPick"
-        />
-      </label>
+        <LoaderCircle class="size-6 animate-spin" />
+        Mengunggah…
+      </div>
+      <template v-else>
+        <!-- Camera opens straight to the back camera; gallery picks existing photos. -->
+        <label
+          v-for="src in sources"
+          :key="src.key"
+          class="flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-primary-200 bg-primary-50 px-1 text-center text-xs font-semibold text-accent"
+        >
+          <component :is="src.icon" class="size-6" />
+          {{ src.label }}
+          <input
+            type="file"
+            accept="image/*"
+            :capture="src.capture"
+            multiple
+            class="sr-only"
+            @change="onPick"
+          />
+        </label>
+      </template>
     </div>
     <ConfirmDialog
       v-model="confirmOpen"
