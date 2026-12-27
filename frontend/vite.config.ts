@@ -4,8 +4,8 @@ import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
-const THEME = '#0B4F4F'
-const BG = '#EEF5F4'
+const THEME = '#1b1714'
+const BG = '#1b1714'
 /** Served by the backend: never answered from the SPA shell or a cache. */
 const proxy = { '/api': process.env.VITE_API_TARGET || 'http://localhost:8080' }
 

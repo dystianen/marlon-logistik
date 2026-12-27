@@ -5,13 +5,15 @@ import PageHeader from '@/shared/ui/PageHeader.vue'
 import BusinessSection from './BusinessSection.vue'
 import CategoriesSection from './CategoriesSection.vue'
 import PushSection from './PushSection.vue'
+import ThemeSection from './ThemeSection.vue'
 import UsersSection from './UsersSection.vue'
 </script>
 
 <template>
   <PageHeader title="Pengaturan" />
-  <div class="stagger grid gap-4 lg:grid-cols-2 lg:items-start">
+  <div class="stagger grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
     <div class="flex flex-col gap-4">
+      <ThemeSection />
       <InstallSection />
       <PushSection />
       <BusinessSection />

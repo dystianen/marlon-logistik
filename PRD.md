@@ -233,7 +233,8 @@ Latar aplikasi adalah foto truk (sama dengan halaman login) di bawah overlay gra
 - Kartu (`card`): kaca putih transparan dengan blur, sudut membulat besar (20px).
 - Kartu utama (`hero`): gradasi teal dengan teks putih.
 - Sidebar desktop: panel kaca mengambang yang bisa dilebarkan atau diciutkan. Pill putih bergeser ke menu aktif.
-- Print/PDF memakai palet terang, jadi kertasnya tetap putih dengan teks hitam.
+- Ada **dua mode tampilan**: **Gelap** (default, palet di atas) dan **Terang**, yaitu overlay krem hangat di atas foto, kartu kaca putih, teks gelap, dan teal `#0B4F4F` untuk tombol. Pilihan "Sistem" mengikuti mode HP atau komputer. Mode bisa diganti dari tombol matahari/bulan di header atau dari Pengaturan → Tampilan, dan tersimpan per perangkat. Mode diterapkan sebelum halaman tampil, jadi tidak ada kedipan.
+- Print/PDF selalu memakai palet terang, jadi kertasnya tetap putih dengan teks hitam.
 - Ikon garis tipis (lucide), font Poppins.
 
 Desain detail layar HP dan desktop diserahkan ke builder, mengikuti arah ini.

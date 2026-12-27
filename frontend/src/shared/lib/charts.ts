@@ -13,7 +13,8 @@ import { formatRupiah, formatRupiahShort } from './rupiah'
 
 Chart.register(BarElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend)
 Chart.defaults.font.family = "'Poppins', ui-sans-serif, system-ui, sans-serif"
-Chart.defaults.color = '#C3B8AD'
+// Neutral greys that read on both the dark and the light theme.
+Chart.defaults.color = '#9A938C'
 
 /** Teal family tuned to read on the dark glass, strongest first. */
 export const TEAL = ['#2AB5A8', '#178078', '#8FE0D3', '#5FD0C2', '#C7F3EC', '#1F5F5B', '#E3FAF6']
@@ -43,7 +44,7 @@ export function trendChartData(points: MonthPoint[]) {
       {
         label: 'Pendapatan',
         data: points.map((p) => p.revenue),
-        backgroundColor: 'rgb(255 255 255 / 0.22)',
+        backgroundColor: 'rgb(150 140 130 / 0.35)',
         borderRadius: 8,
         maxBarThickness: 28,
       },
@@ -108,7 +109,7 @@ export const barOptions: ChartOptions<'bar'> = {
     x: { grid: { display: false }, border: { display: false } },
     y: {
       border: { display: false },
-      grid: { color: 'rgb(255 255 255 / 0.08)' },
+      grid: { color: 'rgb(150 140 130 / 0.16)' },
       ticks: { callback: (v) => formatRupiahShort(Number(v)).replace('Rp ', ''), maxTicksLimit: 5 },
     },
   },

@@ -50,7 +50,7 @@ async function openItem(n: AppNotification) {
   <button
     type="button"
     aria-label="Notifikasi"
-    class="glass relative grid size-10 place-items-center rounded-2xl text-ink transition hover:bg-white/15"
+    class="glass relative grid size-10 place-items-center rounded-2xl text-ink transition hover:bg-bg"
     @click="open = true"
   >
     <Bell class="size-5" />

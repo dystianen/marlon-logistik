@@ -49,7 +49,7 @@ watch(
 
 const itemClass = (to: string) => [
   'rail-item',
-  isActive(to, route.path) ? 'text-primary-950' : 'text-muted hover:bg-white/8 hover:text-ink',
+  isActive(to, route.path) ? 'text-on-pill' : 'text-muted hover:bg-bg hover:text-ink',
 ]
 const initial = () => (auth.user?.name ?? auth.user?.email ?? '?').slice(0, 1).toUpperCase()
 </script>
@@ -133,7 +133,7 @@ const initial = () => (auth.user?.name ?? auth.user?.email ?? '?').slice(0, 1).t
       <button
         type="button"
         aria-label="Keluar"
-        class="rail-item text-muted hover:bg-white/8 hover:text-danger"
+        class="rail-item text-muted hover:bg-bg hover:text-danger"
         @click="emit('logout')"
       >
         <LogOut class="shrink-0" :size="20" :stroke-width="1.75" />
@@ -144,7 +144,7 @@ const initial = () => (auth.user?.name ?? auth.user?.email ?? '?').slice(0, 1).t
         type="button"
         :aria-label="expanded ? 'Ciutkan menu' : 'Lebarkan menu'"
         :aria-expanded="expanded"
-        class="rail-item text-muted/80 hover:bg-white/8 hover:text-ink"
+        class="rail-item text-muted/80 hover:bg-bg hover:text-ink"
         data-test="sidebar-toggle"
         @click="toggle"
       >
@@ -218,7 +218,7 @@ const initial = () => (auth.user?.name ?? auth.user?.email ?? '?').slice(0, 1).t
   @apply w-full justify-start gap-3 px-3.5;
 }
 .rail.is-expanded .rail-user {
-  @apply w-full justify-start rounded-2xl bg-white/6 px-2.5;
+  @apply w-full justify-start rounded-2xl bg-bg px-2.5;
 }
 .rail.is-expanded .rail-label {
   @apply block;
@@ -229,7 +229,7 @@ const initial = () => (auth.user?.name ?? auth.user?.email ?? '?').slice(0, 1).t
 
 /* One white tile slides between items (spring); the active icon turns dark on it. */
 .rail-pill {
-  @apply pointer-events-none absolute top-0 left-0 size-12 rounded-2xl bg-white;
+  @apply pointer-events-none absolute top-0 left-0 size-12 rounded-2xl bg-pill;
   box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.45);
   transition: opacity var(--duration-fast) var(--ease-out);
 }

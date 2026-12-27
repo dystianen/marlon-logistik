@@ -90,7 +90,7 @@ async function signIn() {
           </ol>
         </header>
 
-        <main class="glass-card self-start rounded-[24px] p-6 text-ink lg:p-8">
+        <main class="glass-card login-card self-start rounded-[24px] p-6 text-ink lg:p-8">
           <h2 class="text-xl font-bold">Masuk</h2>
           <p class="mt-1 text-sm text-ink/70">Pakai email dan password yang sudah terdaftar.</p>
           <form class="mt-6 flex flex-col gap-4" @submit.prevent="signIn">
@@ -242,5 +242,17 @@ async function signIn() {
     animation-duration: 0s;
     animation-delay: 0s;
   }
+}
+</style>
+
+<style>
+/* Light theme: white glass, dark text (the photo and its shade stay dark). Not scoped:
+   the selector starts at <html>. */
+:root[data-theme='light'] .login-card {
+  background: rgb(255 255 255 / 0.74);
+  border-color: rgb(255 255 255 / 0.78);
+  box-shadow:
+    0 24px 60px -20px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.7);
 }
 </style>

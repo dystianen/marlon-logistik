@@ -4,7 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0B4F4F" />
+    <meta name="theme-color" content="#1b1714" />
+    <script>
+      // Theme before first paint (see src/shared/lib/theme.ts), so the page never flashes.
+      try {
+        var m = localStorage.getItem('armada:theme')
+        var light =
+          m === 'light' || (m === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
+        document.documentElement.dataset.theme = light ? 'light' : 'dark'
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark'
+      }
+    </script>
     <meta name="description" content="Armada — pembukuan usaha angkutan truk." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

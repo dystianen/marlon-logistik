@@ -30,7 +30,7 @@ Status DO: `dibuat → berangkat → diterima → lunas`, ditambah `batal`. Stat
 - Uang selalu integer Rupiah (`BIGINT` / `number`), tanpa float.
 - Teks UI dalam Bahasa Indonesia, tanpa i18n.
 - Laporan harus bisa dihitung ulang dari data mentah, jadi jangan menyimpan total hasil rekap.
-- Warna mengikuti token di PRD bagian 4.2: tema gelap warm (foto truk + overlay graphite kecokelatan, kartu kaca putih transparan, teks terang; teal hanya untuk tombol/pill/kartu utama), seperti cash-tracker. Pakai token (`text-ink`, `text-muted`, `text-accent`, `bg-bg`, `card`), jangan warna hex langsung. Print tetap palet terang.
+- Warna mengikuti token di PRD bagian 4.2: tema gelap warm (foto truk + overlay graphite kecokelatan, kartu kaca putih transparan, teks terang; teal hanya untuk tombol/pill/kartu utama), seperti cash-tracker. Ada mode Gelap (default) dan Terang: token di `@theme` (gelap) dan `:root[data-theme='light']` di `main.css`. Pakai token (`text-ink`, `text-muted`, `text-accent`, `bg-bg`, `bg-field`, `card`, `glass`), jangan warna hex atau `bg-white/x` langsung, supaya kedua mode tetap terbaca. Print tetap palet terang.
 - Foto hanya bisa diakses lewat API yang butuh login, tidak pernah lewat path publik.
 - Laporan diekspor dua cara: print/PDF (CSS print di frontend) dan Excel (.xlsx dari backend). Angka keduanya harus sama dengan tampilan layar.
 - Online saja, tanpa mode offline. Server terpisah dari cash-tracker.

@@ -6,6 +6,7 @@ import NotificationBell from '@/features/notifications/NotificationBell.vue'
 import truckPhoto from '@/assets/login-truck.jpg'
 import { useBusinessName } from '@/shared/api/useAppConfig'
 import AppLogo from '@/shared/ui/AppLogo.vue'
+import ThemeToggle from '@/shared/ui/ThemeToggle.vue'
 import BottomNav from './BottomNav.vue'
 import PageView from './PageView.vue'
 import SideNav from './SideNav.vue'
@@ -55,7 +56,10 @@ async function logout() {
             </span>
             <span class="truncate text-base font-bold">{{ businessName }}</span>
           </RouterLink>
-          <NotificationBell />
+          <div class="flex items-center gap-2">
+            <ThemeToggle />
+            <NotificationBell />
+          </div>
         </div>
       </header>
       <main class="px-4 pt-1 pb-32 sm:px-6 lg:px-10 lg:pb-12">
@@ -74,15 +78,10 @@ async function logout() {
   filter: blur(2px) saturate(0.85) sepia(0.15);
   transform: scale(1.03); /* hides the blurred edge */
 }
-/* Warm graphite shade, darker at the top and edges where text sits. */
+/* Shade over the photo (theme colours in main.css), denser at the top where text sits. */
 .app-wash {
   background:
-    linear-gradient(
-      180deg,
-      rgb(26 21 18 / 0.9) 0%,
-      rgb(30 24 20 / 0.7) 45%,
-      rgb(26 21 18 / 0.86) 100%
-    ),
-    radial-gradient(ellipse 120% 100% at 50% 40%, transparent 45%, rgb(0 0 0 / 0.4) 100%);
+    linear-gradient(180deg, var(--wash-top) 0%, var(--wash-mid) 45%, var(--wash-bottom) 100%),
+    radial-gradient(ellipse 120% 100% at 50% 40%, transparent 45%, var(--wash-edge) 100%);
 }
 </style>
