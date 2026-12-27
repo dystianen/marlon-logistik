@@ -60,6 +60,11 @@ async fn check(
     if input.amount <= 0 {
         return Err(validation("Jumlah pembayaran harus lebih dari 0"));
     }
+    if input.method == "deposit" {
+        return Err(validation(
+            "Pembayaran dari deposit dicatat otomatis saat DO diterima",
+        ));
+    }
     if !METHODS.contains(&input.method.as_str()) {
         return Err(validation("Metode pembayaran tidak valid"));
     }
@@ -115,6 +120,11 @@ pub async fn update(
     input: PaymentInput,
 ) -> AppResult<Payment> {
     let before = get(conn, id).await?;
+    if before.method == "deposit" {
+        return Err(validation(
+            "Pembayaran dari deposit tidak bisa diedit. Hapus saja kalau salah, saldonya kembali ke deposit customer.",
+        ));
+    }
     check(conn, before.do_id, &input, Some(id)).await?;
     sqlx::query_as(&format!(
         "UPDATE payments SET date = $2, amount = $3, method = $4, notes = $5, updated_by = $6, \

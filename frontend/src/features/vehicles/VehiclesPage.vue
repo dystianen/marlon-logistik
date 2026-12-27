@@ -77,6 +77,7 @@ const subtitle = (v: Vehicle) => [v.kind, v.year].filter(Boolean).join(' · ') |
           <span class="block truncate text-base font-bold tracking-wide">{{ v.plate }}</span>
           <span class="block truncate text-sm text-muted">{{ subtitle(v) }}</span>
           <span class="mt-1.5 flex gap-1.5">
+            <StatusBadge v-if="v.category === 'operasional'" tone="info" label="Operasional" />
             <StatusBadge v-if="!v.active" tone="neutral" label="Nonaktif" />
             <StatusBadge
               v-if="dueByVehicle.get(v.id)"

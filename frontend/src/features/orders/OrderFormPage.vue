@@ -74,7 +74,7 @@ watch(
 
 const vehicleOptions = computed(() =>
   (vehicles.value ?? [])
-    .filter((v) => v.active || v.id === form.vehicleId)
+    .filter((v) => (v.active && v.category === 'lintas') || v.id === form.vehicleId)
     .map((v) => ({
       value: v.id as number | null,
       label: v.kind ? `${v.plate} · ${v.kind}` : v.plate,

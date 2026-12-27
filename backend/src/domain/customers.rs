@@ -10,6 +10,8 @@ pub struct Customer {
     pub name: String,
     pub phone: Option<String>,
     pub address: Option<String>,
+    /// Deposits minus order payments taken from them.
+    pub deposit_balance: i64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -20,7 +22,10 @@ pub struct CustomerInput {
     pub address: Option<String>,
 }
 
-const COLS: &str = "id, name, phone, address";
+const COLS: &str = "id, name, phone, address, \
+    ((SELECT COALESCE(SUM(d.amount), 0) FROM customer_deposits d WHERE d.customer_id = customers.id) \
+     - (SELECT COALESCE(SUM(p.amount), 0) FROM payments p JOIN delivery_orders o ON o.id = p.do_id \
+        WHERE p.method = 'deposit' AND o.customer_id = customers.id))::bigint AS deposit_balance";
 const DUP: &str = "Nama customer sudah terdaftar";
 
 fn clean_name(name: &str) -> AppResult<String> {

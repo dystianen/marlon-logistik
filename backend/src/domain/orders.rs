@@ -457,14 +457,18 @@ async fn insert_items(conn: &mut PgConnection, do_id: i64, items: &[CleanItem]) 
 }
 
 async fn check_vehicle_active(conn: &mut PgConnection, vehicle_id: i64) -> AppResult<()> {
-    let active: Option<bool> = sqlx::query_scalar("SELECT active FROM vehicles WHERE id = $1")
-        .bind(vehicle_id)
-        .fetch_optional(conn)
-        .await?;
-    match active {
+    let row: Option<(bool, String)> =
+        sqlx::query_as("SELECT active, category FROM vehicles WHERE id = $1")
+            .bind(vehicle_id)
+            .fetch_optional(conn)
+            .await?;
+    match row {
         None => Err(validation("Truk tidak ditemukan")),
-        Some(false) => Err(validation("Truk tidak aktif")),
-        Some(true) => Ok(()),
+        Some((false, _)) => Err(validation("Truk tidak aktif")),
+        Some((true, c)) if c == "operasional" => Err(validation(
+            "Kendaraan operasional tidak bisa dipakai untuk DO",
+        )),
+        Some(_) => Ok(()),
     }
 }
 
@@ -598,6 +602,19 @@ pub async fn update(
         check_vehicle_active(conn, input.vehicle_id).await?;
     }
     let (customer_id, new_customer) = resolve_customer(conn, user, &input).await?;
+    if customer_id != before.customer.id {
+        let from_deposit: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM payments WHERE do_id = $1 AND method = 'deposit')",
+        )
+        .bind(id)
+        .fetch_one(&mut *conn)
+        .await?;
+        if from_deposit {
+            return Err(validation(
+                "DO ini sudah dibayar dari deposit customer, jadi customernya tidak bisa diganti",
+            ));
+        }
+    }
     lock_numbers(conn).await?;
     let number = clean(input.number.clone()).unwrap_or(before.number.clone());
     sqlx::query(

@@ -139,6 +139,8 @@ pub async fn profit_loss(pool: &PgPool, p: &Period) -> AppResult<ProfitLoss> {
 pub struct VehicleRow {
     pub vehicle_id: i64,
     pub plate: String,
+    /// `lintas` or `operasional` (no DOs: only costs).
+    pub category: String,
     pub order_count: i64,
     pub revenue: i64,
     pub do_costs: i64,
@@ -166,7 +168,7 @@ pub async fn per_vehicle(pool: &PgPool, p: &Period) -> AppResult<Vec<VehicleRow>
                WHERE paid_date BETWEEN $1 AND $2 GROUP BY vehicle_id), \
          e AS (SELECT vehicle_id, SUM(amount) AS total FROM expenses \
                WHERE date BETWEEN $1 AND $2 AND vehicle_id IS NOT NULL GROUP BY vehicle_id) \
-         SELECT v.id AS vehicle_id, v.plate, \
+         SELECT v.id AS vehicle_id, v.plate, v.category, \
            COALESCE(d.order_count, 0)::bigint AS order_count, \
            COALESCE(d.revenue, 0)::bigint AS revenue, \
            COALESCE(d.do_costs, 0)::bigint AS do_costs, \

@@ -31,6 +31,7 @@ pub fn after_commit(state: &AppState, created: Vec<Notification>) {
 
 pub mod auth;
 pub mod customers;
+pub mod deposits;
 pub mod expenses;
 pub mod extract;
 pub mod notifications;
@@ -87,6 +88,14 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route(
             "/customers/{id}",
             patch(customers::update).delete(customers::delete),
+        )
+        .route(
+            "/customers/{id}/deposits",
+            get(deposits::list).post(deposits::create),
+        )
+        .route(
+            "/deposits/{id}",
+            patch(deposits::update).delete(deposits::delete),
         )
         .route("/orders", get(orders::list).post(orders::create))
         .route("/orders/page", get(orders::page))

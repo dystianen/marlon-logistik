@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Pencil, Plus, Trash2, Users } from 'lucide-vue-next'
+import { Pencil, Plus, Trash2, Users, Wallet } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import type { Customer } from '@/shared/api/types'
+import { formatRupiah, formatRupiahShort } from '@/shared/lib/rupiah'
 import { useSubmit } from '@/shared/lib/useSubmit'
 import AppButton from '@/shared/ui/AppButton.vue'
 import AppInput from '@/shared/ui/AppInput.vue'
@@ -11,6 +12,7 @@ import FormAlert from '@/shared/ui/FormAlert.vue'
 import Modal from '@/shared/ui/Modal.vue'
 import PageHeader from '@/shared/ui/PageHeader.vue'
 import { useCustomerMutations, useCustomers } from './api'
+import DepositDialog from './DepositDialog.vue'
 
 const { data, isPending } = useCustomers()
 const m = useCustomerMutations()
@@ -24,6 +26,12 @@ const deleteOpen = computed({
     if (!v) deleting.value = null
   },
 })
+const depositFor = ref<Customer | null>(null)
+const depositOpen = ref(false)
+function openDeposit(c: Customer) {
+  depositFor.value = c
+  depositOpen.value = true
+}
 const { busy, error, run } = useSubmit()
 const pageError = useSubmit()
 
@@ -82,6 +90,26 @@ async function remove() {
         </p>
       </div>
       <button
+        v-if="c.depositBalance > 0"
+        type="button"
+        class="press flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary-100 px-2.5 text-xs font-semibold text-primary-900"
+        :aria-label="`Deposit ${c.name}: ${formatRupiah(c.depositBalance)}`"
+        @click="openDeposit(c)"
+      >
+        <Wallet class="size-3.5" />
+        <span class="tabular">{{ formatRupiahShort(c.depositBalance) }}</span>
+      </button>
+      <button
+        v-else
+        type="button"
+        class="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-bg"
+        :aria-label="`Deposit ${c.name}`"
+        title="Deposit"
+        @click="openDeposit(c)"
+      >
+        <Wallet class="size-4" />
+      </button>
+      <button
         type="button"
         class="grid size-9 place-items-center rounded-full text-muted hover:bg-bg"
         aria-label="Ubah"
@@ -113,6 +141,7 @@ async function remove() {
       >
     </template>
   </Modal>
+  <DepositDialog v-model="depositOpen" :customer="depositFor" />
   <ConfirmDialog
     v-model="deleteOpen"
     title="Hapus customer?"

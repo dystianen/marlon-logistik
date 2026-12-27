@@ -10,7 +10,7 @@ use super::extract::{ApiJson, CurrentUser};
 use crate::{
     domain::{
         audit::{record, snapshot},
-        notify_text, orders,
+        deposits, notify_text, orders,
         photos::{self, Photo},
         receipts::{self, ReceiptInput, ReceiptView},
     },
@@ -38,7 +38,9 @@ pub async fn put(
     ApiJson(input): ApiJson<ReceiptInput>,
 ) -> AppResult<Json<ReceiptView>> {
     let mut tx = state.pool.begin().await?;
-    orders::get(&mut tx, do_id).await?;
+    let customer_id = orders::get(&mut tx, do_id).await?.customer.id;
+    // Customer before order, the same lock order as adding a deposit.
+    deposits::lock_customer(&mut tx, customer_id).await?;
     let before = receipts::find(&mut tx, do_id).await?;
     let r = receipts::put(&mut tx, me.id, do_id, input).await?;
     let action = if before.is_some() { "update" } else { "create" };
@@ -54,6 +56,9 @@ pub async fn put(
         Some(snapshot(&r)?),
     )
     .await?;
+    // Received: pay what is owed from the customer's deposit.
+    let made = deposits::apply_to_order(&mut tx, me.id, do_id, r.date).await?;
+    super::deposits::record_auto_payments(&mut tx, me.id, made.as_slice()).await?;
     let order = orders::get(&mut tx, do_id).await?;
     let mut notes = vec![];
     if is_new {

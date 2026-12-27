@@ -274,3 +274,89 @@ async fn list_filters_active(pool: PgPool) {
         .await;
     assert_eq!(all.as_array().unwrap().len(), 2);
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn operational_vehicles_are_never_used_on_orders(pool: PgPool) {
+    let app = TestApp::new(pool).await;
+    let c = app.login("a@x.id").await;
+    let (s, op) = app
+        .request(
+            Method::POST,
+            "/api/vehicles",
+            Some(json!({ "plate": "L 1 OP", "category": "operasional" })),
+            Some(&c),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{op}");
+    assert_eq!(op["category"], "operasional");
+    let lintas = common::make_vehicle(&app, &c, "L 2 LT").await;
+
+    let body = |vehicle: &Value| {
+        json!({
+            "date": "2026-12-03", "vehicleId": vehicle, "customerName": "PT A",
+            "items": [{ "name": "Semen", "qty": "1", "unit": "sak" }], "price": 1_000,
+        })
+    };
+    let (s, e) = app
+        .request(Method::POST, "/api/orders", Some(body(&op["id"])), Some(&c))
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        e["message"],
+        "Kendaraan operasional tidak bisa dipakai untuk DO"
+    );
+
+    // Moving an existing DO onto it is refused too.
+    let (_, o) = app
+        .request(
+            Method::POST,
+            "/api/orders",
+            Some(body(&json!(lintas))),
+            Some(&c),
+        )
+        .await;
+    let (s, _) = app
+        .request(
+            Method::PATCH,
+            &format!("/api/orders/{}", o["id"]),
+            Some(body(&op["id"])),
+            Some(&c),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // A vehicle with DOs can't become operational.
+    let (s, e) = app
+        .request(
+            Method::PATCH,
+            &format!("/api/vehicles/{lintas}"),
+            Some(json!({ "plate": "L 2 LT", "category": "operasional" })),
+            Some(&c),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        e["message"],
+        "Kendaraan ini sudah punya DO, jadi tidak bisa diubah menjadi operasional"
+    );
+
+    // Leaving the category out keeps it; an unknown one is refused.
+    let (_, v) = app
+        .request(
+            Method::PATCH,
+            &format!("/api/vehicles/{}", op["id"]),
+            Some(json!({ "plate": "L 1 OP", "kind": "Avanza" })),
+            Some(&c),
+        )
+        .await;
+    assert_eq!(v["category"], "operasional");
+    let (s, _) = app
+        .request(
+            Method::POST,
+            "/api/vehicles",
+            Some(json!({ "plate": "L 3", "category": "pribadi" })),
+            Some(&c),
+        )
+        .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+}

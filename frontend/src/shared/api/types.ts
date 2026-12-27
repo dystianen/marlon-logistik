@@ -2,6 +2,9 @@ export type DoStatus = 'dibuat' | 'berangkat' | 'diterima' | 'lunas' | 'batal'
 export type PaymentStatus = 'belum' | 'sebagian' | 'lunas'
 export type TaxKind = 'stnk_tahunan' | 'stnk_5_tahunan' | 'kir' | 'lainnya'
 export type PaymentMethod = 'transfer' | 'tunai' | 'lainnya'
+/** `deposit` is only set by the server, when a payment comes out of a customer deposit. */
+export type PaymentSource = PaymentMethod | 'deposit'
+export type VehicleCategory = 'lintas' | 'operasional'
 
 export interface User {
   id: number
@@ -21,6 +24,7 @@ export interface Vehicle {
   year: number | null
   notes: string | null
   active: boolean
+  category: VehicleCategory
 }
 
 export interface Maintenance {
@@ -60,6 +64,33 @@ export interface Customer {
   name: string
   phone: string | null
   address: string | null
+  /** Deposits minus what was used to pay DOs. */
+  depositBalance: number
+}
+
+export interface Deposit {
+  id: number
+  customerId: number
+  date: string
+  amount: number
+  method: PaymentMethod
+  notes: string | null
+}
+
+export interface DepositUse {
+  paymentId: number
+  doId: number
+  doNumber: string
+  date: string
+  amount: number
+}
+
+export interface DepositSummary {
+  balance: number
+  totalIn: number
+  totalUsed: number
+  deposits: Deposit[]
+  uses: DepositUse[]
 }
 
 export interface OrderItem {
@@ -142,7 +173,7 @@ export interface Payment {
   doId: number
   date: string
   amount: number
-  method: PaymentMethod
+  method: PaymentSource
   notes: string | null
 }
 
@@ -196,6 +227,7 @@ export interface ProfitLoss {
 export interface VehicleRow {
   vehicleId: number
   plate: string
+  category: VehicleCategory
   orderCount: number
   revenue: number
   doCosts: number

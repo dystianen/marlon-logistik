@@ -34,6 +34,8 @@ const { data: orders } = useQuery({
   queryFn: () => api<OrderView[]>('GET', withQuery('/orders', { vehicleId: props.id })),
 })
 const thisMonth = computed(() => monthRows.value?.find((r) => r.vehicleId === props.id))
+/** Operational vehicles never carry DOs: show their costs only. */
+const operational = computed(() => v.value?.category === 'operasional')
 
 const tab = ref<'maintenance' | 'pajak' | 'do'>('maintenance')
 const editOpen = ref(false)
@@ -128,11 +130,13 @@ function taxState(t: Tax): { label: string; tone: 'success' | 'warning' | 'dange
             {{ [v.kind, v.year].filter(Boolean).join(' · ') || 'Truk' }}
           </p>
           <p class="mt-1 text-xs font-semibold tracking-wider text-white/60 uppercase">
-            Laba {{ monthLabel(month) }}
+            {{ operational ? 'Biaya' : 'Laba' }} {{ monthLabel(month) }}
           </p>
-          <p class="tabular mt-1 text-3xl font-bold">{{ formatRupiah(thisMonth?.profit ?? 0) }}</p>
+          <p class="tabular mt-1 text-3xl font-bold">
+            {{ formatRupiah(operational ? -(thisMonth?.profit ?? 0) : (thisMonth?.profit ?? 0)) }}
+          </p>
         </div>
-        <div class="flex gap-6 text-sm">
+        <div v-if="!operational" class="flex gap-6 text-sm">
           <div>
             <p class="text-white/60">DO</p>
             <p class="tabular font-semibold">{{ thisMonth?.orderCount ?? 0 }}</p>
@@ -155,7 +159,10 @@ function taxState(t: Tax): { label: string; tone: 'success' | 'warning' | 'dange
           </div>
         </div>
       </div>
-      <StatusBadge v-if="!v.active" tone="neutral" label="Nonaktif" class="relative mt-3" />
+      <div class="relative mt-3 flex gap-1.5">
+        <StatusBadge v-if="operational" tone="info" label="Operasional" />
+        <StatusBadge v-if="!v.active" tone="neutral" label="Nonaktif" />
+      </div>
     </section>
 
     <div class="mt-5 mb-3 flex items-center justify-between gap-2">
@@ -164,7 +171,7 @@ function taxState(t: Tax): { label: string; tone: 'success' | 'warning' | 'dange
           v-for="t in [
             { k: 'maintenance', l: 'Maintenance' },
             { k: 'pajak', l: 'Pajak' },
-            { k: 'do', l: 'DO' },
+            ...(operational ? [] : [{ k: 'do', l: 'DO' } as const]),
           ] as const"
           :key="t.k"
           type="button"

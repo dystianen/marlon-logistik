@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { api, withQuery } from '@/shared/api/client'
-import type { DueTax, Maintenance, Tax, TaxKind, Vehicle, VehicleDetail } from '@/shared/api/types'
+import type {
+  DueTax,
+  Maintenance,
+  Tax,
+  TaxKind,
+  Vehicle,
+  VehicleCategory,
+  VehicleDetail,
+} from '@/shared/api/types'
 
 export interface VehicleInput {
   plate: string
@@ -9,6 +17,7 @@ export interface VehicleInput {
   year: number | null
   notes: string | null
   active: boolean
+  category: VehicleCategory
 }
 
 export interface MaintenanceInput {

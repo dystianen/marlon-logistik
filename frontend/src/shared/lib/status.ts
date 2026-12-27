@@ -39,4 +39,10 @@ export const PAYMENT_METHODS = [
   { value: 'lainnya', label: 'Lainnya' },
 ] as const
 
-export const methodLabel = (m: string) => PAYMENT_METHODS.find((p) => p.value === m)?.label ?? m
+export const methodLabel = (m: string) =>
+  m === 'deposit' ? 'Deposit' : (PAYMENT_METHODS.find((p) => p.value === m)?.label ?? m)
+
+export const VEHICLE_CATEGORIES = [
+  { value: 'lintas', label: 'Lintas' },
+  { value: 'operasional', label: 'Operasional' },
+] as const

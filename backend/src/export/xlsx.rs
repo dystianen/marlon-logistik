@@ -205,7 +205,7 @@ fn vehicles(
 ) -> AppResult<()> {
     ws.set_name("Per Truk").map_err(x)?;
     let cols = [
-        ("Plat", 14.0),
+        ("Plat", 22.0),
         ("Jumlah DO", 10.0),
         ("Pendapatan", 16.0),
         ("Biaya DO", 16.0),
@@ -217,7 +217,11 @@ fn vehicles(
     let mut row = heading(ws, f, s, "Laporan per Truk", Some(p), &cols)?;
     let mut totals = [0i64; 6];
     for v in rows {
-        text(ws, row, 0, &v.plate)?;
+        if v.category == "operasional" {
+            text(ws, row, 0, &format!("{} (operasional)", v.plate))?;
+        } else {
+            text(ws, row, 0, &v.plate)?;
+        }
         ws.write_number(row, 1, v.order_count as f64).map_err(x)?;
         let vals = [
             v.revenue,

@@ -65,8 +65,9 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 ## 3. Fitur
 
 ### 3.1 Kendaraan (poin 1)
-- Data truk: **plat nomor** (unik), jenis/merk, tahun, catatan, status aktif/nonaktif.
-- Truk yang nonaktif tidak muncul di pilihan DO baru, tapi datanya tetap ada di laporan.
+- Data truk: **plat nomor** (unik), jenis/merk, tahun, catatan, status aktif/nonaktif, dan **tipe armada**.
+- **Tipe armada:** **Lintas** (truk pengangkut, dipakai di DO; default) atau **Operasional** (kendaraan untuk keperluan operasional, **tidak pernah dipakai di DO**). Kendaraan operasional tetap punya maintenance, pajak, dan pengeluaran. Di laporan per truk dan halaman detailnya, kendaraan operasional hanya menampilkan biaya. Kendaraan yang sudah punya DO tidak bisa diubah menjadi operasional.
+- Truk yang nonaktif atau operasional tidak muncul di pilihan DO baru, tapi datanya tetap ada di laporan.
 - Halaman detail truk berisi riwayat maintenance, pajak, daftar DO, dan ringkasan laba truk itu.
 
 ### 3.2 Maintenance dan biayanya (poin 2 dan 3)
@@ -82,6 +83,14 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 ### 3.4 Customer
 - Data customer: nama, telepon (opsional), alamat (opsional).
 - Bisa dibuat langsung dari form DO (ketik nama baru, langsung tersimpan).
+- **Deposit:** customer bisa menyetor uang di muka. Setoran berisi tanggal, jumlah, metode (Transfer/Tunai/Lainnya), dan catatan. **Saldo deposit** = total setoran − pembayaran DO yang diambil dari deposit; saldo tidak disimpan, selalu dihitung dari data mentah.
+- Deposit **dipakai otomatis**, tanpa konfirmasi:
+  - saat penerimaan DO customer itu disimpan, sisa tagihan DO langsung dibayar dari deposit sejauh saldonya cukup (sebagian kalau kurang);
+  - saat setoran baru dicatat (atau dinaikkan) sementara masih ada DO yang sudah diterima tapi belum lunas, saldo langsung dipakai untuk DO tersebut, mulai dari yang **paling lama diterima**. *(keputusan builder)*
+- Pemakaian deposit tercatat sebagai pembayaran DO dengan metode **Deposit**, bertanggal hari diterima (atau tanggal setoran, mana yang lebih akhir). Pembayaran ini tidak bisa diedit, hanya dihapus; kalau dihapus, uangnya kembali ke saldo deposit.
+- Setoran yang sudah terpakai tidak bisa dihapus atau dikurangi di bawah jumlah yang terpakai. DO yang sudah dibayar dari deposit tidak bisa diganti customernya.
+- Tidak ada pengembalian (refund) deposit. Kalau salah catat, setoran diedit atau dihapus.
+- Deposit bukan pendapatan. Pendapatan tetap dihitung dari harga DO.
 
 ### 3.5 DO (poin 7)
 **Isi DO**
@@ -89,7 +98,7 @@ Aplikasi ini adalah pembukuan sederhana untuk satu usaha. Pemilik mengisi data d
 |---|---|
 | Nomor DO | Otomatis `DO-YYMM-NNN` (urut per bulan), boleh diubah manual, unik |
 | Tanggal DO | Default hari ini |
-| Truk | Dipilih dari truk aktif |
+| Truk | Dipilih dari truk aktif bertipe Lintas |
 | Customer | Dipilih atau dibuat baru |
 | Asal → Tujuan | Teks bebas |
 | Daftar barang | Satu atau lebih baris: nama barang, qty, satuan (sak, ton, unit, dll.) |
@@ -133,7 +142,7 @@ Sebelum ada penerimaan, jasa bongkar dianggap 0 dan laba ditandai "sementara".
 - DO dengan selisih qty diberi tanda supaya mudah dicari.
 
 ### 3.7 Pembayaran customer
-- Dicatat per DO: tanggal, jumlah, metode (Transfer/Tunai/Lainnya), catatan.
+- Dicatat per DO: tanggal, jumlah, metode (Transfer/Tunai/Lainnya), catatan. Metode **Deposit** hanya dibuat otomatis oleh aplikasi (lihat 3.4).
 - Satu DO bisa dibayar beberapa kali (cicilan). Kalau customer transfer sekali untuk beberapa DO, admin mencatatnya sebagai pembayaran terpisah di masing-masing DO.
 - **Piutang** = DO berstatus **Diterima** (barang sudah sampai) yang pembayarannya masih kurang dari harga. Nilainya adalah sisa tagihan, dan umurnya dihitung dari tanggal diterima. DO yang belum sampai tidak dihitung sebagai piutang. Kalau DO yang belum sampai sudah dibayar sebagian, pembayarannya tampil sebagai "uang muka" di DO itu. *(keputusan builder)*
 - Pembayaran melebihi harga ditolak dengan pesan yang jelas.
@@ -241,10 +250,11 @@ Desain detail layar HP dan desktop diserahkan ke builder, mengikuti arah ini.
 ```
 users              id, email (unik), name, created_at
 sessions           id, user_id, expires_at
-vehicles           id, plate (unik), kind, year, notes, active
+vehicles           id, plate (unik), kind, year, notes, active, category (lintas|operasional)
 maintenances       id, vehicle_id, date, description, cost, workshop, odometer
 vehicle_taxes      id, vehicle_id, kind, due_date, paid_date, cost
 customers          id, name, phone, address
+customer_deposits  id, customer_id, date, amount, method, notes
 delivery_orders    id, number (unik), date, vehicle_id, customer_id, origin, destination,
                    price, departure_cost, loading_fee, status, cancel_reason, notes
 do_items           id, do_id, name, qty, unit, position
@@ -252,7 +262,7 @@ receipts           id, do_id (unik), date, receiver_name, unloading_fee,
                    delivery_note_number, notes
 receipt_items      id, receipt_id, do_item_id, qty_received
 receipt_photos     id, receipt_id, file_path, content_type, size
-payments           id, do_id, date, amount, method, notes
+payments           id, do_id, date, amount, method (transfer|tunai|lainnya|deposit), notes
 expense_categories id, name
 expenses           id, date, category_id, amount, description, vehicle_id (opsional)
 settings           business_name, address, phone

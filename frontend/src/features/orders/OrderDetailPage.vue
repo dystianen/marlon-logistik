@@ -332,10 +332,17 @@ const qty = (s: string) => s.replace(/\.00$/, '').replace('.', ',')
         </div>
         <ul v-if="payments?.length" class="divide-y divide-line/70">
           <li v-for="p in payments" :key="p.id" class="flex items-center gap-2 py-2.5">
-            <button type="button" class="min-w-0 flex-1 text-left" @click="openPayment(p)">
+            <!-- Deposit payments are made by the server; they can only be deleted. -->
+            <button
+              type="button"
+              class="min-w-0 flex-1 text-left disabled:cursor-default"
+              :disabled="p.method === 'deposit'"
+              @click="openPayment(p)"
+            >
               <p class="tabular font-semibold">{{ formatRupiah(p.amount) }}</p>
               <p class="text-xs text-muted">
-                {{ formatDate(p.date) }} · {{ methodLabel(p.method) }}
+                {{ formatDate(p.date) }} ·
+                {{ p.method === 'deposit' ? 'Dari deposit customer' : methodLabel(p.method) }}
                 <template v-if="!o.profitFinal"> · uang muka</template>
               </p>
             </button>

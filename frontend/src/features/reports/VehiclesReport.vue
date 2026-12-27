@@ -26,7 +26,9 @@ const totals = computed(() =>
           <div class="min-w-0 flex-1">
             <p class="flex items-baseline gap-2">
               <span class="truncate font-semibold">{{ r.plate }}</span>
-              <span class="shrink-0 text-xs text-muted">{{ r.orderCount }} DO</span>
+              <span class="shrink-0 text-xs text-muted">{{
+                r.category === 'operasional' ? 'Operasional' : `${r.orderCount} DO`
+              }}</span>
             </p>
             <div class="mt-2 h-2 overflow-hidden rounded-full bg-bg">
               <div
@@ -81,6 +83,11 @@ const totals = computed(() =>
           <tr v-for="r in data" :key="r.vehicleId" class="border-b border-line/60">
             <td class="px-4 py-3 font-semibold">
               <RouterLink :to="`/vehicles/${r.vehicleId}`">{{ r.plate }}</RouterLink>
+              <span
+                v-if="r.category === 'operasional'"
+                class="ml-1.5 text-xs font-normal text-muted"
+                >(operasional)</span
+              >
             </td>
             <td class="px-3 py-3 text-right">{{ r.orderCount }}</td>
             <td class="px-3 py-3 text-right">{{ formatRupiah(r.revenue) }}</td>
