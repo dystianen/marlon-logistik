@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { LogOut, Truck } from 'lucide-vue-next'
+import { LogOut } from 'lucide-vue-next'
+import AppLogo from '@/shared/ui/AppLogo.vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/features/auth/store'
 import { useBusinessName } from '@/shared/api/useAppConfig'
@@ -17,7 +18,7 @@ const emit = defineEmits<{ logout: [] }>()
   >
     <div class="mb-8 flex items-center gap-3 px-2">
       <div class="hero grid size-10 shrink-0 place-items-center !rounded-xl">
-        <Truck class="size-5" />
+        <AppLogo class="w-8" />
       </div>
       <span class="line-clamp-2 min-w-0 text-base leading-tight font-bold" :title="businessName">{{
         businessName

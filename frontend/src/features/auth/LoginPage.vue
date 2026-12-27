@@ -8,6 +8,7 @@ import type { User } from '@/shared/api/types'
 import AppButton from '@/shared/ui/AppButton.vue'
 import AppInput from '@/shared/ui/AppInput.vue'
 import FormAlert from '@/shared/ui/FormAlert.vue'
+import AppLogo from '@/shared/ui/AppLogo.vue'
 import PasswordInput from '@/shared/ui/PasswordInput.vue'
 import truckPhoto from '@/assets/login-truck.jpg'
 import { useAuth } from './store'
@@ -64,8 +65,8 @@ async function signIn() {
       >
         <header>
           <div class="flex items-center gap-2.5 text-sm font-medium text-white/85">
-            <span class="glass-dark grid size-9 place-items-center rounded-xl">
-              <Truck class="size-5" :stroke-width="1.75" />
+            <span class="glass-dark grid size-11 place-items-center rounded-xl">
+              <AppLogo class="w-8" />
             </span>
             Pembukuan angkutan
           </div>

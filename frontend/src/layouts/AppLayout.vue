@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Truck } from 'lucide-vue-next'
+import AppLogo from '@/shared/ui/AppLogo.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth/store'
@@ -36,7 +36,7 @@ async function logout() {
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-10">
           <RouterLink to="/" class="flex min-w-0 items-center gap-2.5 lg:invisible">
             <span class="hero grid size-9 shrink-0 place-items-center !rounded-xl !shadow-none">
-              <Truck class="size-[18px]" />
+              <AppLogo class="w-[30px]" />
             </span>
             <span class="truncate text-base font-bold">{{ businessName }}</span>
           </RouterLink>
